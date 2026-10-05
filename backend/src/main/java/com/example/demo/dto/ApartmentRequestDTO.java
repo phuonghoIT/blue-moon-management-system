@@ -1,5 +1,6 @@
 package com.example.demo.dto;
 
+import com.example.demo.entity.ApartmentRoomType;
 import com.example.demo.entity.ApartmentStatus;
 import lombok.*;
 
@@ -12,6 +13,6 @@ public class ApartmentRequestDTO {
     private String roomNumber;
     private Integer floor;
     private Double area;
-    private String roomType;
+    private ApartmentRoomType roomType;
     private ApartmentStatus status; // OCCUPIED hoặc EMPTY
 }

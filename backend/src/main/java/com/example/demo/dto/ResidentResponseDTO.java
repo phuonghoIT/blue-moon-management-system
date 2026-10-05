@@ -14,7 +14,6 @@ import java.time.LocalDateTime;
 public class ResidentResponseDTO {
     private Long id;
     private Long apartmentId;
-    private String roomNumber; // Tiện ích: trả về thẳng số phòng (vd: "101") để frontend hiển thị lên bảng luôn
     private String fullName;
     private String nationalId;
     private LocalDate dateOfBirth;
