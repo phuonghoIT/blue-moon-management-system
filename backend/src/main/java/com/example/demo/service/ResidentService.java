@@ -4,6 +4,7 @@ import com.example.demo.dto.ResidentRequestDTO;
 import com.example.demo.dto.ResidentResponseDTO;
 import com.example.demo.entity.ResidenceStatus;
 import com.example.demo.entity.Resident;
+import com.example.demo.exception.ResourceNotFoundException;
 import com.example.demo.repository.ResidentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -77,7 +78,7 @@ public class ResidentService {
     public void softDeleteResident(Long id){
         Resident resident = residentRepository.findById(id)
                 .filter(r -> r.getResidenceStatus() != ResidenceStatus.MOVED_OUT)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy cư dân với ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy cư dân với ID: " + id));
         resident.setResidenceStatus(ResidenceStatus.MOVED_OUT);
         residentRepository.save(resident);
     }
