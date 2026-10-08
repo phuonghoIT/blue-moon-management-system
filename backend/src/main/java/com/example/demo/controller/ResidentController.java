@@ -4,10 +4,11 @@ import com.example.demo.dto.ResidentRequestDTO;
 import com.example.demo.dto.ResidentResponseDTO;
 import com.example.demo.service.ResidentService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.net.URI;
 import java.util.List;
 
 
@@ -17,6 +18,17 @@ import java.util.List;
 public class ResidentController {
 
     private final ResidentService residentService;
+
+    @PostMapping
+    public ResponseEntity<ResidentResponseDTO> createResident(
+            @RequestBody ResidentRequestDTO dto) {
+        ResidentResponseDTO result = residentService.createResident(dto);
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(result.getId())
+                .toUri();
+        return ResponseEntity.created(location).body(result);
+    }
 
     @GetMapping
     public ResponseEntity<List<ResidentResponseDTO>> getAllResidents(
