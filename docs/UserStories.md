@@ -1,94 +1,82 @@
 
 #### 3.2. User Stories & Acceptance Criteria (GWT)
 
- *(Đầy** đủ** 10** User** Stories** tương** ứng** với** 10** Features,** đạt** chuẩn**$\ge 10$** US** theo** mục** tiêu*`<i><span data-citation-id="inline_citations_3">OBJ-06</span></i>` *)* .
+**US-01 (FT-01): Quản lý thông tin căn hộ**
 
-**US-01 (FT-01): Thêm mới thông tin căn hộ**
+- **User Story:** As a Trưởng Ban Quản trị, I want to thêm mới và quản lý hồ sơ căn hộ, so that hệ thống có dữ liệu mặt bằng chính xác.
+- **Acceptance Criteria:**
+  - **Given:** Người dùng BQT đã đăng nhập và đang ở màn hình Quản lý Căn hộ.
+  - **When:** Nhập mã phòng không trùng lặp, số tầng, diện tích lớn hơn 0, chọn loại phòng (`KIOT`, `PODIUM`, `RESIDENTIAL`, `PENTHOUSE`) và bấm **Lưu**.
+  - **Then:** Căn hộ được lưu với trạng thái mặc định `EMPTY` (trống) và hiển thị trong danh sách căn hộ.
 
-* **User Story:** As a Trưởng Ban Quản trị, I want to thêm mới hồ sơ thông tin căn hộ, so that hệ thống có dữ liệu mặt bằng chính xác.
-* **Acceptance Criteria:**
+**US-02 (FT-02): Quản lý nhân khẩu và tình trạng cư trú**
 
-  * **Given:** Đang ở màn hình Quản lý Căn hộ và đã đăng nhập quyền BQT.
-  * **When:** Nhập mã phòng (không trùng lặp), số tầng, diện tích ($> 0$), chọn loại phòng (`KIOT`, `PODIUM`, `RESIDENTIAL`, `PENTHOUSE`) và bấm  **Lưu** .
-  * **Then:** Căn hộ được lưu vào cơ sở dữ liệu với trạng thái mặc định`<span data-citation-id="inline_citations_4">EMPTY</span>` (trống) và hiển thị trên danh sách căn hộ.
-
-**US-02 (FT-02): Cập nhật nhân khẩu và tình trạng cư trú**
-
-* **User Story:** As a Cán bộ Quản lý, I want to thêm mới hoặc cập nhật tình trạng cư trú của cư dân trong căn hộ, so that quản lý được biến động nhân khẩu thực tế.
-* **Acceptance Criteria:**
-
-  * **Given:** Căn hộ đã tồn tại trên hệ thống.
-  * **When:** Nhập thông tin nhân khẩu (Họ tên, CCCD, quan hệ với chủ hộ), chọn trạng thái cư trú (`PERMANENT`, `TEMPORARY`, `ABSENT`, `MOVED_OUT`) và bấm **Cập** ** nhật** .
-  * **Then:** Hệ thống lưu thông tin cư dân, tự động cập nhật trạng thái căn hộ sang`<span data-citation-id="inline_citations_5">OCCUPIED</span>` (nếu có người ở) và ghi lại lịch sử thay đổi (Audit Log).
+- **User Story:** As a Cán bộ Quản lý, I want to thêm mới hoặc cập nhật nhân khẩu và tình trạng cư trú, so that quản lý chính xác biến động cư dân.
+- **Acceptance Criteria:**
+  - **Given:** Căn hộ đã tồn tại trên hệ thống.
+  - **When:** Nhập họ tên, CCCD, quan hệ với chủ hộ và chọn trạng thái (`PERMANENT`, `TEMPORARY`, `ABSENT`, `MOVED_OUT`), sau đó bấm **Cập nhật**.
+  - **Then:** Thông tin cư dân được lưu, trạng thái căn hộ chuyển thành `OCCUPIED` nếu có người ở và thay đổi được ghi vào Audit Log.
 
 **US-03 (FT-03): Cấu hình đơn giá phí dịch vụ và phí quản lý**
 
-* **User Story:** As a Kế toán BQT, I want to thiết lập và điều chỉnh đơn giá các khoản phí bắt buộc theo $m^2$, so that làm căn cứ tính tiền hàng tháng cho toàn chung cư.
-* **Acceptance Criteria:**
+- **User Story:** As a Kế toán BQT, I want to thiết lập và điều chỉnh đơn giá các khoản phí bắt buộc theo $m^2$, so that làm căn cứ tính tiền hàng tháng cho toàn chung cư.
+- **Acceptance Criteria:**
+  - **Given:** Người dùng đang ở màn hình Danh mục Khoản thu bắt buộc.
+  - **When:** Nhập tên khoản thu, đơn giá, chu kỳ thu và bấm **Lưu cấu hình**.
+  - **Then:** Biểu phí mới được lưu và áp dụng cho các kỳ tiếp theo, không làm thay đổi hóa đơn của kỳ đã lập.
 
-  * **Given:** Đang ở màn hình Danh mục Khoản thu bắt buộc.
-  * **When:** Nhập tên khoản thu (Phí dịch vụ / Phí quản lý), đơn giá áp dụng (ví dụ: 7.000 VNĐ/$m^2$), chu kỳ thu và bấm **Lưu**** cấu** ** hình** .
-  * **Then:** Biểu phí mới được lưu thành công và áp dụng cho các kỳ lập bảng kê tiếp theo mà không làm sai lệch hóa đơn của các tháng cũ.
+**US-04 (FT-04): Quản lý các đợt vận động đóng góp tự nguyện**
 
-**US-04 (FT-04): Tạo đợt vận động đóng góp tự nguyện**
+- **User Story:** As a Trưởng Ban Quản trị, I want to khởi tạo các đợt vận động đóng góp tự nguyện, so that tổ chức thu quỹ cộng đồng minh bạch và có thời hạn rõ ràng.
+- **Acceptance Criteria:**
+  - **Given:** Người dùng đang ở màn hình Quản lý Quỹ tự nguyện.
+  - **When:** Nhập tên đợt, mô tả, ngày bắt đầu, ngày kết thúc và mức ủng hộ gợi ý (nếu có), sau đó bấm **Tạo đợt thu**.
+  - **Then:** Đợt vận động được tạo ở trạng thái **Đang mở** để Thủ quỹ ghi nhận đóng góp.
 
-* **User Story:** As a Trưởng Ban Quản trị, I want to khởi tạo các đợt vận động đóng góp tự nguyện, so that tổ chức thu các quỹ cộng đồng minh bạch và có thời hạn rõ ràng.
-* **Acceptance Criteria:**
+**US-05 (FT-05): Lập bảng kê thu phí định kỳ hàng tháng**
 
-  * **Given:** Đang ở màn hình Quản lý Quỹ tự nguyện.
-  * **When:** Nhập tên đợt vận động (ví dụ: *Quỹ** vì** người* * nghèo* ), mô tả, ngày bắt đầu, ngày kết thúc, mức ủng hộ gợi ý (nếu có) và bấm **Tạo**** đợt** ** thu** .
-  * **Then:** Đợt vận động hiển thị ở trạng thái*Đang** mở* để Thủ quỹ có thể ghi nhận khoản đóng góp từ các hộ gia đình.
+- **User Story:** As a Kế toán BQT, I want hệ thống tự động sinh bảng kê phí hàng tháng cho các căn hộ, so that giảm sai sót tính thủ công.
+- **Acceptance Criteria:**
+  - **Given:** Căn hộ có diện tích chuẩn và biểu phí bắt buộc đã được cấu hình.
+  - **When:** Chọn tháng/năm và bấm **Lập bảng kê thu phí tháng**.
+  - **Then:** Hệ thống tính tổng tiền theo công thức $\text{Tổng tiền} = \text{Diện tích} \times \text{Đơn giá}$ và tạo hóa đơn ở trạng thái **Chưa thanh toán**.
 
-**US-05 (FT-05): Tự động lập bảng kê thu phí định kỳ hàng tháng**
+**US-06 (FT-06): Ghi nhận thanh toán và xuất biên lai**
 
-* **User Story:** As a Kế toán BQT, I want to hệ thống tự động sinh bảng kê nộp tiền phí hàng tháng cho tất cả căn hộ đang sử dụng, so that giảm thiểu sai sót tính tay trên Excel.
-* **Acceptance Criteria:**
+- **User Story:** As a Thủ quỹ BQT, I want xác nhận thanh toán tiền mặt hoặc chuyển khoản, so that cập nhật công nợ và cấp biên lai cho người nộp.
+- **Acceptance Criteria:**
+  - **Given:** Căn hộ có khoản phí chưa thanh toán hoặc có khoản đóng góp tự nguyện cần ghi nhận.
+  - **When:** Chọn căn hộ, chọn khoản nộp, chọn hình thức thanh toán và bấm **Xác nhận nộp** trong tối đa 4 thao tác nhấp chuột.
+  - **Then:** Khoản thu chuyển sang trạng thái **Đã thanh toán**; hệ thống lưu thời gian giao dịch, người thu và cho phép xuất/in biên lai. Giao dịch được ghi vào Audit Log.
 
-  * **Given:** Các căn hộ đã có diện tích sàn chuẩn và biểu phí bắt buộc đã được cấu hình.
-  * **When:** Chọn kỳ thu (Tháng/Năm) và bấm **Lập**** bảng**** kê**** thu**** phí** ** tháng** .
-  * **Then:** Hệ thống tự động tính công nợ cho từng căn hộ theo công thức$\text{Tổng tiền} = \text{Diện tích} \times \text{Đơn giá}$, tạo hóa đơn ở trạng thái*Chưa** thanh* * toán* .
+**US-07 (FT-07): Tra cứu lịch sử nộp phí và hộ còn nợ phí**
 
-**US-06 (FT-06): Ghi nhận thanh toán và in biên lai thu phí**
+- **User Story:** As a Cư dân hoặc Kế toán BQT, I want tra cứu các khoản đã nộp và còn nợ theo căn hộ/kỳ thu, so that nắm rõ tình trạng tài chính.
+- **Acceptance Criteria:**
+  - **Given:** Người dùng đã đăng nhập.
+  - **When:** Cư dân xem lịch sử đóng phí của hộ gia đình hoặc Kế toán lọc danh sách căn hộ theo kỳ và trạng thái thanh toán.
+  - **Then:** Hệ thống hiển thị từng khoản thu, số tiền, trạng thái và ngày thanh toán; tác vụ tìm kiếm đáp ứng trong tối đa 3 giây với 10.000 bản ghi.
 
-* **User Story:** As a Thủ quỹ BQT, I want to xác nhận thanh toán khi cư dân đóng tiền mặt hoặc chuyển khoản, so that cập nhật công nợ tức thời và xuất biên lai cho người nộp.
-* **Acceptance Criteria:**
+**US-08 (FT-08): Báo cáo tài chính và kết xuất danh sách nhân khẩu**
 
-  * **Given:** Căn hộ có khoản phí ở trạng thái *Chưa** thanh** toán* hoặc đóng góp quỹ tự nguyện.
-  * **When:** Chọn căn hộ, tích chọn các khoản nộp, chọn hình thức thanh toán và bấm **Xác**** nhận**** nộp** (trong tối đa 4 thao tác nhấp chuột).
-  * **Then:** Hóa đơn chuyển sang trạng thái*Đã** thanh* * toán* , hệ thống lưu chính xác thời gian giao dịch, người thu và cho phép xuất/in biên lai.
-
-**US-07 (FT-07): Tra cứu lịch sử nộp phí và danh sách hộ nợ phí**
-
-* **User Story:** As a Cư dân (hoặc Kế toán BQT), I want to tra cứu các khoản phí đã nộp và các khoản còn nợ theo căn hộ/kỳ thu, so that nắm rõ tình trạng tài chính minh bạch.
-* **Acceptance Criteria:**
-
-  * **Given:** Người dùng đã đăng nhập vào hệ thống.
-  * **When:** Cư dân mở mục *Lịch** sử** đóng** phí** của** gia** đình* (hoặc Kế toán lọc danh sách căn hộ theo trạng thái *Chưa** thanh* * toán* ).
-  * **Then:** Hệ thống hiển thị danh sách chi tiết từng khoản thu, số tiền, trạng thái nộp và ngày thanh toán trong thời gian dưới 3 giây.
-
-**US-08 (FT-08): Thống kê tài chính và kết xuất danh sách nhân khẩu ra Excel/PDF**
-
-* **User Story:** As a Trưởng Ban Quản trị, I want to xem báo cáo tổng thu và kết xuất danh sách nhân khẩu ra file Excel/PDF, so that theo dõi ngân sách và nộp báo cáo định kỳ cho Công an phường.
-* **Acceptance Criteria:**
-
-  * **Given:** Dữ liệu nhân khẩu và giao dịch thu phí đã được cập nhật trên hệ thống.
-  * **When:** Chọn chức năng **Xuất**** danh**** sách**** nhân**** khẩu** (hoặc **Báo**** cáo**** thu** ** chi** ) và chọn định dạng `.xlsx` hoặc `.pdf`.
-  * **Then:** Trình duyệt tải về tệp báo cáo chứa đầy đủ các trường thông tin (Mã phòng, Họ tên, Ngày sinh, CCCD, Tình trạng cư trú) đúng biểu mẫu quy định.
+- **User Story:** As a Trưởng Ban Quản trị, I want xem báo cáo thu chi và kết xuất danh sách nhân khẩu, so that theo dõi ngân sách và nộp báo cáo cho Công an phường.
+- **Acceptance Criteria:**
+  - **Given:** Dữ liệu nhân khẩu và giao dịch đã được cập nhật.
+  - **When:** Chọn báo cáo thu chi hoặc xuất danh sách nhân khẩu ở định dạng `.xlsx` hoặc `.pdf`.
+  - **Then:** Tệp tải về có các trường mã phòng, họ tên, ngày sinh, CCCD và tình trạng cư trú theo biểu mẫu yêu cầu.
 
 **US-09 (FT-09): Đăng nhập và đổi mật khẩu tài khoản**
 
-* **User Story:** As a Người dùng hệ thống (BQT / Cư dân), I want to đăng nhập bằng tài khoản được cấp và thay đổi mật khẩu cá nhân, so that bảo vệ an toàn thông tin tài khoản của mình.
-* **Acceptance Criteria:**
+- **User Story:** As a Người dùng hệ thống (BQT hoặc Cư dân), I want đăng nhập bằng tài khoản được cấp và đổi mật khẩu cá nhân, so that bảo vệ an toàn tài khoản.
+- **Acceptance Criteria:**
+  - **Given:** Người dùng có tài khoản hợp lệ với mật khẩu được băm bằng BCrypt.
+  - **When:** Nhập đúng tên đăng nhập và mật khẩu; sau đó nhập mật khẩu cũ và mật khẩu mới tại mục Tài khoản cá nhân.
+  - **Then:** Hệ thống cấp JWT khi đăng nhập thành công và lưu mật khẩu mới đã được băm khi đổi mật khẩu.
 
-  * **Given:** Người dùng có tài khoản hợp lệ đã được mã hóa mật khẩu bằng BCrypt.
-  * **When:** Nhập đúng tên đăng nhập, mật khẩu tại màn hình Đăng nhập; sau đó vào mục *Tài** khoản** cá** nhân* để nhập mật khẩu cũ và mật khẩu mới.
-  * **Then:** Hệ thống cấp JWT Token khi đăng nhập thành công và cập nhật mật khẩu mới được mã hóa khi đổi mật khẩu.
+**US-10 (FT-10): Phân quyền truy cập theo vai trò**
 
-**US-10 (FT-10): Phân quyền truy cập chức năng theo vai trò**
-
-* **User Story:** As a Quản trị viên hệ thống, I want to phân tách quyền hạn giữa Ban Quản trị và Cư dân, so that ngăn chặn việc truy cập hoặc chỉnh sửa trái phép dữ liệu chung cư.
-* **Acceptance Criteria:**
-
-  * **Given:** Tài khoản người dùng có vai trò `RESIDENT` (Cư dân) đang đăng nhập.
-  * **When:** Cư dân cố gắng truy cập vào các đường dẫn quản trị (thêm căn hộ, sửa biểu phí, xác nhận thu tiền).
-  * **Then:** Hệ thống từ chối truy cập (mã lỗi`<span data-citation-id="inline_citations_13">403 Forbidden</span>`) và chỉ cho phép xem thông tin hộ gia đình của chính mình.
+- **User Story:** As a Quản trị viên hệ thống, I want phân quyền chức năng theo vai trò BQT, Kế toán, Thủ quỹ và Cư dân, so that ngăn truy cập hoặc chỉnh sửa dữ liệu trái phép.
+- **Acceptance Criteria:**
+  - **Given:** Người dùng đã đăng nhập với một trong các vai trò được cấp.
+  - **When:** Người dùng truy cập chức năng ngoài quyền hạn của vai trò, chẳng hạn Cư dân truy cập chức năng quản trị hoặc thu tiền.
+  - **Then:** Hệ thống từ chối truy cập bằng mã `403 Forbidden`; Cư dân chỉ xem được thông tin hộ gia đình của mình.
