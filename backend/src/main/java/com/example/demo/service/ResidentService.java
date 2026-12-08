@@ -5,10 +5,13 @@ import com.example.demo.dto.ResidentResponseDTO;
 import com.example.demo.entity.ResidenceStatus;
 import com.example.demo.entity.Resident;
 import com.example.demo.exception.ResourceNotFoundException;
+import com.example.demo.repository.ApartmentRepository;
 import com.example.demo.repository.ResidentRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -18,6 +21,42 @@ import java.util.stream.Collectors;
 public class ResidentService {
 
     private final ResidentRepository residentRepository;
+    private final ApartmentRepository apartmentRepository;
+
+    @Transactional
+    public ResidentResponseDTO createResident(ResidentRequestDTO requestDTO) {
+        if (requestDTO.getFullName() == null || requestDTO.getFullName().isBlank()
+                || requestDTO.getRelationshipWithHead() == null
+                || requestDTO.getRelationshipWithHead().isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Họ tên và quan hệ với chủ hộ không được để trống");
+        }
+
+        Resident resident = Resident.builder()
+                .apartment(requestDTO.getApartmentId() == null ? null :
+                        apartmentRepository.findById(requestDTO.getApartmentId())
+                                .orElseThrow(() -> new ResourceNotFoundException(
+                                        "Không tìm thấy căn hộ với ID: " + requestDTO.getApartmentId())))
+                .fullName(requestDTO.getFullName())
+                .nationalId(requestDTO.getNationalId())
+                .dateOfBirth(requestDTO.getDateOfBirth())
+                .gender(requestDTO.getGender())
+                .phoneNumber(requestDTO.getPhoneNumber())
+                .relationshipWithHead(requestDTO.getRelationshipWithHead())
+                .isHouseholdHead(requestDTO.getIsHouseholdHead() != null
+                        ? requestDTO.getIsHouseholdHead() : false)
+                .residenceStatus(requestDTO.getResidenceStatus() != null
+                        ? requestDTO.getResidenceStatus() : ResidenceStatus.PERMANENT)
+                .build();
+
+        if (resident.getNationalId() != null
+                && residentRepository.findByNationalId(resident.getNationalId()).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Số CCCD đã được sử dụng");
+        }
+
+        return mapToDTO(residentRepository.save(resident));
+    }
+
     // Lay 1 list residents
     public List<ResidentResponseDTO> getAllActiveResidents(Long apartmentId) {
         List<Resident> residents;
