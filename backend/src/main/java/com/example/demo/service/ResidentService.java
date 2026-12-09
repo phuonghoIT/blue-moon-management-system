@@ -5,7 +5,7 @@ import com.example.demo.dto.ResidentResponseDTO;
 import com.example.demo.entity.Apartment;
 import com.example.demo.entity.People;
 import com.example.demo.entity.ResidenceStatus;
-import com.example.demo.entity.Resident;
+import com.example.demo.entity.Residencies;
 import com.example.demo.exception.ResourceNotFoundException;
 import com.example.demo.repository.ApartmentRepository;
 import com.example.demo.repository.PeopleRepository;
@@ -82,7 +82,7 @@ public class ResidentService {
             : requestDTO.getResidenceStatus();
         LocalDate validFrom = LocalDate.now();
 
-        Resident resident = Resident.builder()
+        Residencies resident = Residencies.builder()
             .person(person)
             .apartment(apartment)
                 .relationshipWithHead(requestDTO.getRelationshipWithHead())
@@ -98,7 +98,7 @@ public class ResidentService {
 
     // Lay 1 list residents
     public List<ResidentResponseDTO> getAllActiveResidents(Long apartmentId) {
-        List<Resident> residents;
+        List<Residencies> residents;
 
         // Nếu client truyền apartmentId thì lọc theo căn hộ, ngược lại lấy toàn bộ
         if (apartmentId != null) {
@@ -121,7 +121,7 @@ public class ResidentService {
 
     @Transactional
     public ResidentResponseDTO patchResident(Long id, ResidentRequestDTO requestDTO) {
-        Resident resident = residentRepository
+        Residencies resident = residentRepository
                 .findByIdAndValidToIsNullAndResidenceStatusNot(id, ResidenceStatus.MOVED_OUT)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy cư dân với ID: " + id));
 
@@ -160,13 +160,13 @@ public class ResidentService {
         }
 
         peopleRepository.save(resident.getPerson());
-        Resident updated = residentRepository.save(resident);
+        Residencies updated = residentRepository.save(resident);
         return mapToDTO(updated);
     }
 
     @Transactional
     public void softDeleteResident(Long id) {
-        Resident resident = residentRepository
+        Residencies resident = residentRepository
                 .findByIdAndValidToIsNullAndResidenceStatusNot(id, ResidenceStatus.MOVED_OUT)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy cư dân với ID: " + id));
         resident.setResidenceStatus(ResidenceStatus.MOVED_OUT);
@@ -194,7 +194,7 @@ public class ResidentService {
         return nationalId.trim();
     }
 
-    private ResidentResponseDTO mapToDTO(Resident resident) {
+    private ResidentResponseDTO mapToDTO(Residencies resident) {
         People person = resident.getPerson();
         return ResidentResponseDTO.builder()
                 .id(resident.getId())

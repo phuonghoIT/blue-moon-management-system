@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Resident {
+public class Residencies {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
