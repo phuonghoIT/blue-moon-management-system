@@ -45,7 +45,7 @@ export default function AuthPage() {
     if (isRegister && form.name.trim().length < 2) {
       nextErrors.name = 'Vui lòng nhập họ và tên.'
     }
-    if (!/^\S+@\S+\.\S+$/.test(form.email)) {
+    if (!/^\S+@\S+\.\S+$/.test(form.email)) { // mấy cấy !/^ nớ là định dạng input nhập vào nhá kiểu a ri [ký tự không khoảng trắng]@[ký tự không khoảng trắng].[ký tự không khoảng trắng]
       nextErrors.email = 'Email không hợp lệ.'
     }
     if (form.password.length < 8) {
