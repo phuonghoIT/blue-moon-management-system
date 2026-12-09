@@ -2,6 +2,11 @@ package com.example.demo.dto;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
 
 public class FeeConfigRequestDTO {
     @NotNull(message = "Thiếu trường hoặc giá trị null")
@@ -12,10 +17,4 @@ public class FeeConfigRequestDTO {
     @NotNull(message = "Thiếu trường hoặc giá trị null")
     @Min(value = 7000, message = "Phí quản lý phải lớn hơn hoặc bằng 7.000 VNĐ/m²")
     private Integer managementFee;
-
-    // Getters & Setters
-    public Integer getServiceFee() { return serviceFee; }
-    public void setServiceFee(Integer serviceFee) { this.serviceFee = serviceFee; }
-    public Integer getManagementFee() { return managementFee; }
-    public void setManagementFee(Integer managementFee) { this.managementFee = managementFee; }
 }

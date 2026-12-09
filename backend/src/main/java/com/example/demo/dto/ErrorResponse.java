@@ -1,6 +1,11 @@
 package com.example.demo.dto;
 
 import java.util.List;
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
 
 public class ErrorResponse {
     private String error;
@@ -16,16 +21,4 @@ public class ErrorResponse {
         this.timestamp = timestamp;
         this.details = details;
     }
-
-    public String getError() { return error; }
-    public void setError(String error) { this.error = error; }
-
-    public String getMessage() { return message; }
-    public void setMessage(String message) { this.message = message; }
-
-    public String getTimestamp() { return timestamp; }
-    public void setTimestamp(String timestamp) { this.timestamp = timestamp; }
-
-    public List<FieldErrorDetail> getDetails() { return details; }
-    public void setDetails(List<FieldErrorDetail> details) { this.details = details; }
 }

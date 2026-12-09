@@ -1,6 +1,11 @@
 package com.example.demo.dto;
 
 import java.time.LocalDateTime;
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
 
 public class FeeConfigResponseDTO {
     private Long id;
@@ -21,22 +26,4 @@ public class FeeConfigResponseDTO {
         this.createdAt = createdAt;
         this.createdBy = createdBy;
     }
-
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-
-    public Integer getServiceFee() { return serviceFee; }
-    public void setServiceFee(Integer serviceFee) { this.serviceFee = serviceFee; }
-
-    public Integer getManagementFee() { return managementFee; }
-    public void setManagementFee(Integer managementFee) { this.managementFee = managementFee; }
-
-    public LocalDateTime getAppliedFrom() { return appliedFrom; }
-    public void setAppliedFrom(LocalDateTime appliedFrom) { this.appliedFrom = appliedFrom; }
-
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
-
-    public String getCreatedBy() { return createdBy; }
-    public void setCreatedBy(String createdBy) { this.createdBy = createdBy; }
 }
