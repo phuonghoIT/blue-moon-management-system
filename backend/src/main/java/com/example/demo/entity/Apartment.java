@@ -2,7 +2,10 @@ package com.example.demo.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -24,27 +27,45 @@ public class Apartment {
     @Column(nullable = false)
     private Integer floor;
 
-    @Column(nullable = false)
-    private Double area;
+    @Column(name = "area_m2", nullable = false, precision = 10, scale = 2)
+    private BigDecimal areaM2;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "room_type", length = 50)
     @Builder.Default
     private ApartmentRoomType roomType = ApartmentRoomType.RESIDENTIAL;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "status", length = 30, nullable = false)
-    @Builder.Default
-    private ApartmentStatus status = ApartmentStatus.OCCUPIED;
-
-    @Column(name = "created_at", updatable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    @OneToMany(mappedBy = "apartment", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private List<Resident> residents;
+    @OneToMany(mappedBy = "apartment", fetch = FetchType.LAZY)
+    @Builder.Default
+    private List<Resident> residents = new ArrayList<>();
+
+    @OneToMany(mappedBy = "apartment", fetch = FetchType.LAZY)
+    @Builder.Default
+    private List<ApartmentOwnership> ownershipHistory = new ArrayList<>();
+
+    @Transient
+    public ApartmentStatus getStatus() {
+        return residents.stream().anyMatch(Resident::isCurrent)
+                ? ApartmentStatus.OCCUPIED
+                : ApartmentStatus.EMPTY;
+    }
+
+    @Transient
+    public People getCurrentOwner() {
+        return ownershipHistory.stream()
+                .filter(ownership -> ownership.getValidTo() == null)
+                .map(ApartmentOwnership::getPerson)
+                .findFirst()
+                .orElse(null);
+    }
 
     @PrePersist
     protected void onCreate() {
-        this.createdAt = LocalDateTime.now();
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
     }
 }

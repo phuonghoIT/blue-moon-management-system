@@ -1,8 +1,9 @@
 package com.example.demo.dto;
 
 import com.example.demo.entity.ApartmentRoomType;
-import com.example.demo.entity.ApartmentStatus;
 import lombok.*;
+
+import java.math.BigDecimal;
 
 @Getter
 @Setter
@@ -12,7 +13,6 @@ import lombok.*;
 public class ApartmentRequestDTO {
     private String roomNumber;
     private Integer floor;
-    private Double area;
+    private BigDecimal areaM2;
     private ApartmentRoomType roomType;
-    private ApartmentStatus status; // OCCUPIED hoặc EMPTY
 }

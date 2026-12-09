@@ -10,10 +10,18 @@ import java.util.Optional;
 
 @Repository
 public interface ResidentRepository extends JpaRepository<Resident, Long> {
-    List<Resident> findByApartmentId(Long apartmentId);
-    Optional<Resident> findByNationalId(String nationalId);
-    List<Resident> findByResidenceStatus(String residenceStatus);
-    List<Resident> findByResidenceStatusNot(ResidenceStatus status);
-    List<Resident> findByApartmentIdAndResidenceStatusNot(Long apartmentId, ResidenceStatus status);
+    List<Resident> findByApartment_IdAndValidToIsNullAndResidenceStatusNot(
+        Long apartmentId, ResidenceStatus status);
+
+    List<Resident> findByValidToIsNullAndResidenceStatusNot(ResidenceStatus status);
+
+    Optional<Resident> findByIdAndValidToIsNullAndResidenceStatusNot(
+        Long id, ResidenceStatus status);
+
+    boolean existsByPerson_IdAndValidToIsNullAndResidenceStatusNot(
+        Long personId, ResidenceStatus status);
+
+    boolean existsByApartment_IdAndIsHouseholdHeadTrueAndValidToIsNullAndResidenceStatusNot(
+        Long apartmentId, ResidenceStatus status);
 
 }
