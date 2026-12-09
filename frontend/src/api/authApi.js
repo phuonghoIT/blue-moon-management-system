@@ -8,7 +8,7 @@ const authApi = axios.create({
 })
 
 export const login = async ({ email, password }) => {
-  const response = await authApi.post('/api/auth/login', { email, password })
+  const response = await authApi.post('/api/auth/login', { username: email, password })
   return response.data
 }
 

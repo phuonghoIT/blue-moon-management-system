@@ -9,6 +9,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -52,6 +53,17 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(FeeConfigUnchangedException.class)
     public ResponseEntity<ErrorResponse> handleUnchanged(FeeConfigUnchangedException ex) {
         return buildError("FEE_CONFIG_UNCHANGED", ex.getMessage(), HttpStatus.CONFLICT, List.of());
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ErrorResponse> handleResponseStatus(ResponseStatusException ex) {
+        HttpStatus status = HttpStatus.resolve(ex.getStatusCode().value());
+        if (status == null) {
+            status = HttpStatus.INTERNAL_SERVER_ERROR;
+        }
+        String error = status == HttpStatus.UNAUTHORIZED ? "UNAUTHORIZED" : "BAD_REQUEST";
+        String message = ex.getReason() != null ? ex.getReason() : "Yêu cầu không hợp lệ";
+        return buildError(error, message, status, List.of());
     }
 
     // ASSUMPTION: Các handler cho AccessDenied (403) và Authentication (401) được cài đặt qua
