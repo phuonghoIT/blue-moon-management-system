@@ -55,7 +55,7 @@ public class People {
 
     @OneToMany(mappedBy = "person", fetch = FetchType.LAZY)
     @Builder.Default
-    private List<Resident> residencies = new ArrayList<>();
+    private List<Residencies> residencies = new ArrayList<>();
 
     @OneToMany(mappedBy = "person", fetch = FetchType.LAZY)
     @Builder.Default
