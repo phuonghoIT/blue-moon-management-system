@@ -2,14 +2,21 @@ package com.example.demo.service;
 
 import com.example.demo.dto.ResidentRequestDTO;
 import com.example.demo.dto.ResidentResponseDTO;
+import com.example.demo.entity.Apartment;
+import com.example.demo.entity.People;
 import com.example.demo.entity.ResidenceStatus;
-import com.example.demo.entity.Resident;
+import com.example.demo.entity.Residencies;
 import com.example.demo.exception.ResourceNotFoundException;
+import com.example.demo.repository.ApartmentRepository;
+import com.example.demo.repository.PeopleRepository;
 import com.example.demo.repository.ResidentRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -18,15 +25,88 @@ import java.util.stream.Collectors;
 public class ResidentService {
 
     private final ResidentRepository residentRepository;
+    private final ApartmentRepository apartmentRepository;
+    private final PeopleRepository peopleRepository;
+
+    @Transactional
+    public ResidentResponseDTO createResident(ResidentRequestDTO requestDTO) {
+        if (requestDTO.getFullName() == null || requestDTO.getFullName().isBlank()
+                || requestDTO.getRelationshipWithHead() == null
+            || requestDTO.getRelationshipWithHead().isBlank()
+            || requestDTO.getApartmentId() == null) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Họ tên, quan hệ với chủ hộ và căn hộ không được để trống");
+        }
+
+        Apartment apartment = apartmentRepository.findById(requestDTO.getApartmentId())
+            .orElseThrow(() -> new ResourceNotFoundException(
+                "Không tìm thấy căn hộ với ID: " + requestDTO.getApartmentId()));
+
+        String nationalId = normalizeNationalId(requestDTO.getNationalId());
+        People person = nationalId == null
+            ? null
+            : peopleRepository.findByNationalId(nationalId).orElse(null);
+
+        if (person != null && residentRepository
+            .existsByPerson_IdAndValidToIsNullAndResidenceStatusNot(
+                person.getId(), ResidenceStatus.MOVED_OUT)) {
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT, "Cư dân đã có thông tin cư trú đang hiệu lực");
+        }
+
+        if (Boolean.TRUE.equals(requestDTO.getIsHouseholdHead())
+            && requestDTO.getResidenceStatus() != ResidenceStatus.MOVED_OUT
+            && residentRepository
+                .existsByApartment_IdAndIsHouseholdHeadTrueAndValidToIsNullAndResidenceStatusNot(
+                    apartment.getId(), ResidenceStatus.MOVED_OUT)) {
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT, "Căn hộ đã có chủ hộ đang hiệu lực");
+        }
+
+        if (person == null) {
+            person = People.builder()
+                .fullName(requestDTO.getFullName().trim())
+                .nationalId(nationalId)
+                .dateOfBirth(requestDTO.getDateOfBirth())
+                .gender(requestDTO.getGender())
+                .phoneNumber(requestDTO.getPhoneNumber())
+                .build();
+        } else {
+            updatePersonProfile(person, requestDTO);
+        }
+        person = peopleRepository.save(person);
+
+        ResidenceStatus residenceStatus = requestDTO.getResidenceStatus() == null
+            ? ResidenceStatus.PERMANENT
+            : requestDTO.getResidenceStatus();
+        LocalDate validFrom = LocalDate.now();
+
+        Residencies resident = Residencies.builder()
+            .person(person)
+            .apartment(apartment)
+                .relationshipWithHead(requestDTO.getRelationshipWithHead())
+                .isHouseholdHead(requestDTO.getIsHouseholdHead() != null
+                        ? requestDTO.getIsHouseholdHead() : false)
+            .residenceStatus(residenceStatus)
+            .validFrom(validFrom)
+            .validTo(residenceStatus == ResidenceStatus.MOVED_OUT ? validFrom : null)
+                .build();
+
+        return mapToDTO(residentRepository.save(resident));
+    }
+
     // Lay 1 list residents
     public List<ResidentResponseDTO> getAllActiveResidents(Long apartmentId) {
-        List<Resident> residents;
+        List<Residencies> residents;
 
         // Nếu client truyền apartmentId thì lọc theo căn hộ, ngược lại lấy toàn bộ
         if (apartmentId != null) {
-            residents = residentRepository.findByApartmentIdAndResidenceStatusNot(apartmentId, ResidenceStatus.MOVED_OUT);
+            residents = residentRepository.findByApartment_IdAndValidToIsNullAndResidenceStatusNot(
+                    apartmentId, ResidenceStatus.MOVED_OUT);
         } else {
-            residents = residentRepository.findByResidenceStatusNot(ResidenceStatus.MOVED_OUT);
+            residents = residentRepository.findByValidToIsNullAndResidenceStatusNot(
+                    ResidenceStatus.MOVED_OUT);
         }
 
         return residents.stream()
@@ -34,70 +114,96 @@ public class ResidentService {
                 .collect(Collectors.toList());
     }
 
-    public ResidentResponseDTO getResidents(Long id){
+    public ResidentResponseDTO getResidents(Long id) {
         return residentRepository.findById(id).map(this::mapToDTO).orElse(null);
     }
 
 
     @Transactional
     public ResidentResponseDTO patchResident(Long id, ResidentRequestDTO requestDTO) {
-        Resident resident = residentRepository.findById(id)
-                .filter(r -> r.getResidenceStatus() != ResidenceStatus.MOVED_OUT)
+        Residencies resident = residentRepository
+                .findByIdAndValidToIsNullAndResidenceStatusNot(id, ResidenceStatus.MOVED_OUT)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy cư dân với ID: " + id));
 
-        // Chỉ cập nhật các trường được phép sửa nếu client có truyền giá trị (khác null)
         if (requestDTO.getFullName() != null) {
-            resident.setFullName(requestDTO.getFullName());
+            resident.getPerson().setFullName(requestDTO.getFullName().trim());
         }
         if (requestDTO.getDateOfBirth() != null) {
-            resident.setDateOfBirth(requestDTO.getDateOfBirth());
+            resident.getPerson().setDateOfBirth(requestDTO.getDateOfBirth());
         }
         if (requestDTO.getGender() != null) {
-            resident.setGender(requestDTO.getGender());
+            resident.getPerson().setGender(requestDTO.getGender());
         }
         if (requestDTO.getPhoneNumber() != null) {
-            resident.setPhoneNumber(requestDTO.getPhoneNumber());
+            resident.getPerson().setPhoneNumber(requestDTO.getPhoneNumber());
         }
+
         if (requestDTO.getRelationshipWithHead() != null) {
             resident.setRelationshipWithHead(requestDTO.getRelationshipWithHead());
         }
         if (requestDTO.getIsHouseholdHead() != null) {
+            if (requestDTO.getIsHouseholdHead()
+                    && !Boolean.TRUE.equals(resident.getIsHouseholdHead())
+                    && residentRepository
+                            .existsByApartment_IdAndIsHouseholdHeadTrueAndValidToIsNullAndResidenceStatusNot(
+                                    resident.getApartment().getId(), ResidenceStatus.MOVED_OUT)) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT, "Căn hộ đã có chủ hộ đang hiệu lực");
+            }
             resident.setIsHouseholdHead(requestDTO.getIsHouseholdHead());
         }
         if (requestDTO.getResidenceStatus() != null) {
             resident.setResidenceStatus(requestDTO.getResidenceStatus());
+            if (requestDTO.getResidenceStatus() == ResidenceStatus.MOVED_OUT) {
+                resident.setValidTo(LocalDate.now());
+            }
         }
 
-        // Không set nationalId hay apartmentId để bảo vệ các trường bất biến
-
-        Resident updated = residentRepository.save(resident);
+        peopleRepository.save(resident.getPerson());
+        Residencies updated = residentRepository.save(resident);
         return mapToDTO(updated);
     }
 
-
-    public void softDeleteResident(Long id){
-        Resident resident = residentRepository.findById(id)
-                .filter(r -> r.getResidenceStatus() != ResidenceStatus.MOVED_OUT)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy cư dân với ID: " + id));
+    @Transactional
+    public void softDeleteResident(Long id) {
+        Residencies resident = residentRepository
+                .findByIdAndValidToIsNullAndResidenceStatusNot(id, ResidenceStatus.MOVED_OUT)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy cư dân với ID: " + id));
         resident.setResidenceStatus(ResidenceStatus.MOVED_OUT);
+        resident.setValidTo(LocalDate.now());
         residentRepository.save(resident);
     }
 
+    private void updatePersonProfile(People person, ResidentRequestDTO requestDTO) {
+        person.setFullName(requestDTO.getFullName().trim());
+        if (requestDTO.getDateOfBirth() != null) {
+            person.setDateOfBirth(requestDTO.getDateOfBirth());
+        }
+        if (requestDTO.getGender() != null) {
+            person.setGender(requestDTO.getGender());
+        }
+        if (requestDTO.getPhoneNumber() != null) {
+            person.setPhoneNumber(requestDTO.getPhoneNumber());
+        }
+    }
 
+    private String normalizeNationalId(String nationalId) {
+        if (nationalId == null || nationalId.isBlank()) {
+            return null;
+        }
+        return nationalId.trim();
+    }
 
-
-
-
-
-    private ResidentResponseDTO mapToDTO(Resident resident) {
+    private ResidentResponseDTO mapToDTO(Residencies resident) {
+        People person = resident.getPerson();
         return ResidentResponseDTO.builder()
                 .id(resident.getId())
                 .apartmentId(resident.getApartment() != null ? resident.getApartment().getId() : null)
-                .fullName(resident.getFullName())
-                .nationalId(resident.getNationalId())
-                .dateOfBirth(resident.getDateOfBirth())
-                .gender(resident.getGender())
-                .phoneNumber(resident.getPhoneNumber())
+                .fullName(person.getFullName())
+                .nationalId(person.getNationalId())
+                .dateOfBirth(person.getDateOfBirth())
+                .gender(person.getGender())
+                .phoneNumber(person.getPhoneNumber())
                 .relationshipWithHead(resident.getRelationshipWithHead())
                 .isHouseholdHead(resident.getIsHouseholdHead())
                 .residenceStatus(resident.getResidenceStatus())
