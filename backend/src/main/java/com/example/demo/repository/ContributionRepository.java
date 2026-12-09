@@ -8,9 +8,12 @@ import java.util.List;
 
 @Repository
 public interface ContributionRepository extends JpaRepository<Contribution, Long> {
-    List<Contribution> findByCampaign_Id(Long campaignId);
+    List<Contribution> findAllByOrderByCreatedAtDesc();
 
-    List<Contribution> findByApartment_Id(Long apartmentId);
+    List<Contribution> findByCampaign_IdOrderByCreatedAtDesc(Long campaignId);
 
-    List<Contribution> findByCampaign_IdAndApartment_Id(Long campaignId, Long apartmentId);
+    List<Contribution> findByApartment_IdOrderByCreatedAtDesc(Long apartmentId);
+
+    List<Contribution> findByCampaign_IdAndApartment_IdOrderByCreatedAtDesc(
+            Long campaignId, Long apartmentId);
 }
