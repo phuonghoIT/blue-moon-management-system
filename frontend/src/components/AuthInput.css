@@ -1,0 +1,75 @@
+@import '../styles/auth.css';
+
+.auth-field {
+  display: grid;
+  gap: 8px;
+  color: #35433f;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.auth-field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.auth-input-wrap {
+  position: relative;
+  display: block;
+}
+
+.auth-input-wrap input {
+  width: 100%;
+  height: 52px;
+  border: 1px solid #dde4e1;
+  border-radius: 10px;
+  outline: none;
+  background: #fff;
+  padding: 0 15px;
+  color: #17221f;
+  font-size: 15px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.auth-field-error .auth-input-wrap input {
+  border-color: #c96c67;
+}
+
+.auth-input-wrap input::placeholder {
+  color: #adb7b4;
+}
+
+.auth-input-wrap input:focus {
+  border-color: #75917f;
+  box-shadow: 0 0 0 3px rgba(117, 145, 127, 0.13);
+}
+
+.auth-password-toggle {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  color: #81908b;
+}
+
+.auth-password-toggle svg {
+  width: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.auth-field-error-text {
+  color: #b84d47;
+  font-size: 12px;
+  font-weight: 600;
+}
