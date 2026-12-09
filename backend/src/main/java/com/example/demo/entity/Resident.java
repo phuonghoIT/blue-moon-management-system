@@ -2,11 +2,15 @@ package com.example.demo.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "residents")
+@Table(name = "residencies", indexes = {
+    @Index(name = "idx_residencies_person_valid_to", columnList = "person_id, valid_to"),
+    @Index(name = "idx_residencies_apartment_status", columnList = "apartment_id, residence_status, valid_to")
+})
 @Getter
 @Setter
 @NoArgsConstructor
@@ -18,43 +22,47 @@ public class Resident {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "apartment_id")
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "person_id", nullable = false)
+    private People person;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "apartment_id", nullable = false)
     private Apartment apartment;
 
-    @Column(name = "full_name", nullable = false, length = 100)
-    private String fullName;
-
-    @Column(name = "national_id", unique = true, length = 20)
-    private String nationalId; // Số CCCD
-
-    @Column(name = "date_of_birth")
-    private LocalDate dateOfBirth;
-
-    @Column(name = "phone_number", length = 20)
-    private String phoneNumber;
-
     @Column(name = "relationship_with_head", nullable = false, length = 50)
-    private String relationshipWithHead; // "CHỦ HỘ", "VỢ", "CON", ...
+    private String relationshipWithHead;
 
-    @Column(name = "is_household_head")
+    @Column(name = "is_household_head", nullable = false)
     @Builder.Default
     private Boolean isHouseholdHead = false;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "gender", length = 10)
-    private Gender gender;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "residence_status", length = 30, nullable = false)
     @Builder.Default
     private ResidenceStatus residenceStatus = ResidenceStatus.PERMANENT;
 
-    @Column(name = "created_at", updatable = false)
+    @Column(name = "valid_from", nullable = false)
+    private LocalDate validFrom;
+
+    @Column(name = "valid_to")
+    private LocalDate validTo;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @Transient
+    public boolean isCurrent() {
+        return validTo == null && residenceStatus != ResidenceStatus.MOVED_OUT;
+    }
 
     @PrePersist
     protected void onCreate() {
-        this.createdAt = LocalDateTime.now();
+        if (validFrom == null) {
+            validFrom = LocalDate.now();
+        }
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
     }
 }
