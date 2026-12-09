@@ -35,6 +35,8 @@ Thong tin can ho, khong chua trang thai cu tru tinh toan.
 | `room_type`   | VARCHAR(30)   | KIOT, PODIUM, RESIDENTIAL, PENTHOUSE |
 | `created_at`  | TIMESTAMPTZ   | NOT NULL                             |
 
+Hien trang trien khai (entity `Apartment`, PBI-01): `created_at` dang map bang `LocalDateTime` nen Hibernate tao cot `TIMESTAMP` (khong co mui gio, ung dung dung mui gio `Asia/Ho_Chi_Minh`); `room_type` khai bao do dai 50. Hibernate khong tao `CHECK area_m2 > 0`: service da kiem tra, con database tao tu code cu thi them rang buoc bang `docs/migrations/pbi01_apartments_area_m2.sql`.
+
 ### `people`
 
 Ho so mot ca nhan. Nguoi co the la cu dan, chu so huu hoac ca hai.
@@ -192,6 +194,6 @@ erDiagram
 3. Them `app_users`, BCrypt, JWT va phan quyen; khong de endpoint quan tri mo truoc khi authorization co hieu luc.
 4. Them `fee_types`, `fee_rates`, `invoices`, `invoice_lines` va luong lap bang ke.
 5. Them `campaigns`, `contributions`, `payments`, `payment_allocations`, receipt va audit trail.
-6. Chuyen `Apartment.status` hien tai thanh gia tri suy ra trong response; sau khi doi chieu du lieu, bo cot status va logic ghi truc tiep.
+6. Chuyen `Apartment.status` hien tai thanh gia tri suy ra trong response; sau khi doi chieu du lieu, bo cot status va logic ghi truc tiep. (Da xong phan code: entity khong con cot `status`, dien tich doi thanh `area_m2`. Database cu chay `docs/migrations/pbi01_apartments_area_m2.sql`; cot `status` cu duoc giu lai de doi chieu, xoa sau.)
 
 Migration can co backup, kiem tra du lieu orphan/duplicate truoc khi them UNIQUE/NOT NULL va chay tren database test truoc production.

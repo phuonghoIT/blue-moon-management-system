@@ -61,7 +61,9 @@ public class GlobalExceptionHandler {
         if (status == null) {
             status = HttpStatus.INTERNAL_SERVER_ERROR;
         }
-        String error = status == HttpStatus.UNAUTHORIZED ? "UNAUTHORIZED" : "BAD_REQUEST";
+        // Mã lỗi đi theo HTTP status (BAD_REQUEST, UNAUTHORIZED, NOT_FOUND, CONFLICT, ...)
+        // để client phân biệt được, ví dụ 409 không còn bị gắn nhầm là BAD_REQUEST
+        String error = status.name();
         String message = ex.getReason() != null ? ex.getReason() : "Yêu cầu không hợp lệ";
         return buildError(error, message, status, List.of());
     }

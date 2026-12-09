@@ -4,6 +4,8 @@ Base URL: `http://localhost:8080/api/apartments`
 
 Tất cả request và response dùng JSON. Tên enum phải viết đúng chữ hoa như dưới đây.
 
+**Xác thực:** hiện API này chưa yêu cầu đăng nhập (`SecurityConfig` đang `permitAll`). Phân quyền theo vai trò thuộc PBI-10 (US-10); khi PBI-10 hoàn thành, frontend cần gửi header `Authorization: Bearer <token>` và xử lý thêm `401`/`403`.
+
 ## Đối tượng căn hộ
 
 ```json
@@ -21,8 +23,8 @@ Tất cả request và response dùng JSON. Tên enum phải viết đúng chữ
 | Trường | Kiểu | Ghi chú |
 |---|---|---|
 | `id` | number | Do server sinh |
-| `roomNumber` | string | Mã phòng, bắt buộc, không trùng, tối đa 20 ký tự. Khoảng trắng đầu/cuối bị bỏ đi |
-| `floor` | number | Số tầng, bắt buộc |
+| `roomNumber` | string | Mã phòng, bắt buộc, không trùng, tối đa 20 ký tự. Khoảng trắng đầu/cuối bị bỏ đi. Phân biệt chữ hoa/thường: `a101` và `A101` là hai mã khác nhau |
+| `floor` | number | Số tầng, bắt buộc, số nguyên (chấp nhận `0` và số âm cho tầng trệt/tầng hầm) |
 | `areaM2` | number | Diện tích m², bắt buộc, lớn hơn 0, tối đa 2 chữ số thập phân |
 | `roomType` | enum | `KIOT`, `PODIUM`, `RESIDENTIAL`, `PENTHOUSE` |
 | `status` | enum | Chỉ đọc. `OCCUPIED` nếu đang có cư dân ở, ngược lại `EMPTY`. Server tự tính, client không gửi |
@@ -60,6 +62,8 @@ Tất cả request và response dùng JSON. Tên enum phải viết đúng chữ
 
 Thành công: `200 OK`, body là căn hộ sau khi sửa.
 
+Được sửa cả căn hộ đang có cư dân ở. `status` không sửa được qua API này vì nó được suy ra từ cư trú (thêm/chuyển đi cư dân ở API cư dân). Đổi `areaM2` không làm thay đổi hóa đơn đã lập, vì mỗi dòng hóa đơn lưu lại diện tích tại thời điểm lập (xem `DATABASE_SCHEMA.md`).
+
 ### Xóa căn hộ
 
 `DELETE /api/apartments/{id}` → `204 No Content`, không có body.
@@ -79,19 +83,20 @@ Mọi lỗi đều có chung một dạng body (`ErrorResponse` của backend):
 }
 ```
 
-Frontend nên phân loại lỗi theo **HTTP status code** và hiển thị trường `message` cho người dùng. Trường `error` hiện chưa phân biệt được mọi trường hợp; ví dụ lỗi `409` vẫn có `error` là `BAD_REQUEST`.
+Frontend nên phân loại lỗi theo **HTTP status code** và hiển thị trường `message` cho người dùng. Trường `error` là mã lỗi dạng chữ, dùng khi cần phân biệt chi tiết hơn (ví dụ JSON sai cú pháp và sai kiểu dữ liệu cùng là `400`). Với lỗi sai kiểu hoặc sai enum, `details` cho biết trường bị lỗi: `[{"field": "roomType", "code": "INVALID_TYPE", "message": "Sai kiểu dữ liệu"}]`.
 
-| Mã | Khi nào | `message` |
-|---|---|---|
-| `400` | Thiếu `roomNumber` hoặc `floor` | Số phòng và tầng không được để trống |
-| `400` | `roomNumber` dài hơn 20 ký tự | Số phòng không được vượt quá 20 ký tự |
-| `400` | Thiếu `areaM2` hoặc `areaM2 <= 0` | Diện tích phải lớn hơn 0 |
-| `400` | `areaM2` có hơn 2 chữ số thập phân | Diện tích chỉ được có tối đa 2 chữ số thập phân |
-| `400` | `areaM2` lớn hơn 99999999.99 | Diện tích không được vượt quá 99999999.99 m² |
-| `400` | `PUT` thiếu `roomType` | Loại phòng không được để trống |
-| `400` | Giá trị enum sai, sai kiểu dữ liệu, JSON sai cú pháp | Dữ liệu không hợp lệ / Body không phải JSON hợp lệ hoặc rỗng |
-| `404` | Không tìm thấy căn hộ | Không tìm thấy căn hộ với ID: {id} |
-| `409` | `roomNumber` trùng với căn hộ khác | Số phòng đã tồn tại |
-| `409` | `DELETE` căn hộ đang có cư dân ở | Không thể xóa căn hộ đang có cư dân sinh sống |
-| `409` | `DELETE` căn hộ đã có lịch sử cư trú, sở hữu hoặc đóng góp | Không thể xóa căn hộ đã có lịch sử cư trú, sở hữu hoặc đóng góp |
-| `409` | `DELETE` khi dữ liệu khác vẫn tham chiếu căn hộ | Không thể xóa căn hộ đang được dữ liệu khác tham chiếu |
+| Mã | `error` | Khi nào | `message` |
+|---|---|---|---|
+| `400` | `BAD_REQUEST` | Thiếu `roomNumber` hoặc `floor` | Số phòng và tầng không được để trống |
+| `400` | `BAD_REQUEST` | `roomNumber` dài hơn 20 ký tự | Số phòng không được vượt quá 20 ký tự |
+| `400` | `BAD_REQUEST` | Thiếu `areaM2` hoặc `areaM2 <= 0` | Diện tích phải lớn hơn 0 |
+| `400` | `BAD_REQUEST` | `areaM2` có hơn 2 chữ số thập phân | Diện tích chỉ được có tối đa 2 chữ số thập phân |
+| `400` | `BAD_REQUEST` | `areaM2` lớn hơn 99999999.99 | Diện tích không được vượt quá 99999999.99 m² |
+| `400` | `BAD_REQUEST` | `PUT` thiếu `roomType` | Loại phòng không được để trống |
+| `400` | `VALIDATION_FAILED` | Giá trị enum sai hoặc sai kiểu dữ liệu | Dữ liệu không hợp lệ |
+| `400` | `MALFORMED_REQUEST` | Body rỗng hoặc JSON sai cú pháp | Body không phải JSON hợp lệ hoặc rỗng |
+| `404` | `RESOURCE_NOT_FOUND` | Không tìm thấy căn hộ | Không tìm thấy căn hộ với ID: {id} |
+| `409` | `CONFLICT` | `roomNumber` trùng với căn hộ khác | Số phòng đã tồn tại |
+| `409` | `CONFLICT` | `DELETE` căn hộ đang có cư dân ở | Không thể xóa căn hộ đang có cư dân sinh sống |
+| `409` | `CONFLICT` | `DELETE` căn hộ đã có lịch sử cư trú, sở hữu hoặc đóng góp | Không thể xóa căn hộ đã có lịch sử cư trú, sở hữu hoặc đóng góp |
+| `409` | `CONFLICT` | `DELETE` khi dữ liệu khác vẫn tham chiếu căn hộ | Không thể xóa căn hộ đang được dữ liệu khác tham chiếu |

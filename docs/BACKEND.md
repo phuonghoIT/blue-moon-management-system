@@ -2,21 +2,29 @@
 
 ## 1. Tong quan
 
-Backend la ung dung REST API quan ly cu dan va can ho, duoc viet bang Java va Spring Boot. Ma nguon nam trong `backend/`; package goc la `com.example.demo`.
+Backend la ung dung REST API quan ly chung cu BlueMoon, viet bang Java va Spring Boot. Ma nguon nam trong `backend/`; package goc la `com.example.demo`.
 
-Theo dac ta BlueMoon, backend can ho tro 5 nhom: quan ly can ho/cu dan (EP-01), danh muc khoan thu (EP-02), lap hoa don va thu phi (EP-03), tra cuu/bao cao (EP-04), tai khoan va bao mat (EP-05). API quan ly can ho (`/api/apartments`, PBI-01) va quan ly cu dan (`/api/residents`) da co. Cac module khoan thu, hoa don, thanh toan, bao cao va tai khoan chua duoc trien khai. Cac yeu cau nay duoc liet ke rieng voi trang thai hien thuc o muc 9, khong dong nghia voi chuc nang da co trong backend.
+Theo dac ta BlueMoon, backend can ho tro 5 nhom: quan ly can ho/cu dan (EP-01), danh muc khoan thu (EP-02), lap hoa don va thu phi (EP-03), tra cuu/bao cao (EP-04), tai khoan va bao mat (EP-05). Hien trang:
 
-Thu muc frontend khong thuoc pham vi tai lieu nay.
+| Nhom | API da co | Ghi chu |
+|---|---|---|
+| EP-01 | `/api/apartments` (PBI-01), `/api/residents` (PBI-02) | Can ho day du CRUD; cu dan da co them/xem/sua/xoa mem |
+| EP-02 | `/api/fee-configs` (PBI-03), `/api/campaigns`, `/api/contributions` (PBI-04) | |
+| EP-03 | Chua co | Lap bang ke, thanh toan, bien lai |
+| EP-04 | Chua co | Tra cuu cong no, bao cao, ket xuat Excel/PDF |
+| EP-05 | `/api/auth/login` (PBI-09, phan dang nhap) | Chua co doi mat khau; phan quyen moi ap dung cho `/api/fee-configs` |
+
+Chi tiet cac muc chua hoan thien o muc 9. Thu muc frontend khong thuoc pham vi tai lieu nay.
 
 ## 2. Cong nghe
 
 - Java 17.
-- Spring Boot 4.1.1, build bang Maven.
-- Spring Web MVC cho REST API.
-- Spring Data JPA va Hibernate cho truy cap du lieu.
-- PostgreSQL JDBC driver.
-- Spring Security runtime dang bi comment trong `pom.xml`; hien chi co dependency `spring-boot-starter-security-test` cho test. Chua co cau hinh xac thuc, phan quyen, BCrypt hay JWT.
-- Spring Validation co trong dependencies, nhung DTO/controller hien chua khai bao va kich hoat validation request bang annotation va `@Valid`.
+- Spring Boot 4.1.1, build bang Maven (wrapper `mvnw` o thu muc goc repository).
+- Spring Web MVC cho REST API; Jackson 3 (`tools.jackson`) cho JSON.
+- Spring Data JPA va Hibernate cho truy cap du lieu; PostgreSQL JDBC driver.
+- Spring Security da bat: `SecurityConfig` stateless, tat CSRF, gan `JwtAuthenticationFilter`. Hien `authorizeHttpRequests` van `permitAll`, quyen chi duoc kiem tra o cac method co `@PreAuthorize` (hien chi `FeeConfigController`).
+- JWT bang thu vien `jjwt` 0.12.6; mat khau bam bang BCrypt (`PasswordEncoderConfig`).
+- Spring Validation: dung `@Valid` o Auth, Campaign, Contribution, FeeConfig. Module can ho va cu dan kiem tra du lieu trong service va nem `ResponseStatusException`.
 - Lombok cho getter/setter, constructor va builder.
 
 ## 3. Cau truc ma nguon
@@ -27,29 +35,36 @@ backend/
 └── src/
     ├── main/
     │   ├── java/com/example/demo/
-    │   │   ├── config/       # Cau hinh CORS
+    │   │   ├── config/       # CORS, Security, PasswordEncoder, Clock (mui gio Asia/Ho_Chi_Minh)
     │   │   ├── controller/   # REST controllers
-    │   │   ├── dto/          # Du lieu request/response
+    │   │   ├── dto/          # Du lieu request/response, ErrorResponse, PageResponse
     │   │   ├── entity/       # JPA entities va enums
-    │   │   ├── exception/    # Exception rieng
+    │   │   ├── exception/    # Exception rieng va GlobalExceptionHandler
     │   │   ├── repository/   # Spring Data repositories
+    │   │   ├── security/     # JwtAuthenticationFilter
     │   │   ├── service/      # Xu ly nghiep vu
     │   │   └── DemoApplication.java
     │   └── resources/
     │       └── application.properties
     └── test/
         └── java/com/example/demo/
+            ├── controller/   # ApartmentControllerTest (MockMvc standalone)
+            ├── service/      # ApartmentServiceTest (Mockito)
+            └── DemoApplicationTests.java
 ```
 
 Luong xu ly chinh:
 
 ```text
-HTTP request -> Controller -> Service -> Repository -> PostgreSQL
-                                  |
-                                  +-> Entity / DTO mapping
+HTTP request -> JwtAuthenticationFilter -> Controller -> Service -> Repository -> PostgreSQL
+                                                            |
+                                                            +-> Entity / DTO mapping
+Loi -> GlobalExceptionHandler -> ErrorResponse (JSON)
 ```
 
 ## 4. Mo hinh du lieu
+
+Thiet ke day du cua tung bang nam trong `DATABASE_SCHEMA.md`. Muc nay chi mo ta cac entity cua EP-01.
 
 ### Apartment
 
@@ -58,13 +73,13 @@ Entity `Apartment` map toi bang `apartments`:
 | Truong | Mo ta |
 |---|---|
 | `id` | Khoa chinh tu tang |
-| `roomNumber` | So can ho, bat buoc va duy nhat, toi da 20 ky tu |
+| `roomNumber` | So can ho, bat buoc va duy nhat, toi da 20 ky tu, phan biet hoa/thuong |
 | `floor` | Tang, bat buoc |
-| `areaM2` | Dien tich m2, `NUMERIC(10,2)`, bat buoc, lon hon 0 |
+| `areaM2` | Dien tich m2, `BigDecimal`, cot `NUMERIC(10,2)`, bat buoc, lon hon 0 |
 | `roomType` | Loai can ho, mac dinh `RESIDENTIAL` |
-| `status` | Khong luu thanh cot; `@Transient getStatus()` tra `OCCUPIED` neu co it nhat mot `Residencies` con hieu luc, nguoc lai `EMPTY` |
+| `status` | Khong luu thanh cot; `@Transient getStatus()` tra `OCCUPIED` neu co it nhat mot `Residencies` con hieu luc (`validTo` null va khac `MOVED_OUT`), nguoc lai `EMPTY` |
 | `createdAt` | Thoi diem tao, gan truoc khi insert |
-| `residents` | Lich su cu tru, quan he mot-nhieu toi `Residencies` |
+| `residents` | Lich su cu tru, quan he mot-nhieu toi `Residencies` (lazy, khong cascade) |
 | `ownershipHistory` | Lich su so huu, quan he mot-nhieu toi `ApartmentOwnership` |
 | `contributions` | Cac khoan dong gop, quan he mot-nhieu toi `Contribution` |
 
@@ -73,36 +88,29 @@ Enum:
 - `ApartmentRoomType`: `KIOT`, `PODIUM`, `RESIDENTIAL`, `PENTHOUSE`.
 - `ApartmentStatus`: `OCCUPIED`, `EMPTY`.
 
-### Resident
+### People va Residencies (cu dan)
 
-Entity `Resident` map toi bang `residents`:
+"Cu dan" khong con la mot entity rieng. Theo `DATABASE_SCHEMA.md`, danh tinh con nguoi va noi cu tru tach thanh hai bang:
 
-| Truong | Mo ta |
-|---|---|
-| `id` | Khoa chinh tu tang |
-| `apartment` | Quan he nhieu-mot toi `Apartment`, khoa ngoai `apartment_id`; co the null |
-| `fullName` | Ho ten, bat buoc, toi da 100 ky tu |
-| `nationalId` | So CCCD, unique neu duoc cung cap, toi da 20 ky tu |
-| `dateOfBirth` | Ngay sinh |
-| `phoneNumber` | So dien thoai, toi da 20 ky tu |
-| `relationshipWithHead` | Quan he voi chu ho, bat buoc, toi da 50 ky tu |
-| `isHouseholdHead` | Co phai chu ho khong, mac dinh `false` |
-| `gender` | Gioi tinh |
-| `residenceStatus` | Tinh trang cu tru, bat buoc, mac dinh `PERMANENT` |
-| `createdAt` | Thoi diem tao, gan truoc khi insert |
+- `People` (bang `people`): `fullName` (bat buoc, toi da 100 ky tu), `nationalId` (CCCD, unique neu co, toi da 20 ky tu), `dateOfBirth`, `phoneNumber`, `gender` (`MALE`, `FEMALE`, `OTHER`), `createdAt`.
+- `Residencies` (bang `residencies`): `person` va `apartment` (deu bat buoc), `relationshipWithHead` (bat buoc, toi da 50 ky tu), `isHouseholdHead` (mac dinh `false`), `residenceStatus` (`PERMANENT`, `TEMPORARY`, `ABSENT`, `MOVED_OUT`; mac dinh `PERMANENT`), `validFrom`, `validTo` (null khi con hieu luc), `createdAt`.
 
-Enum:
+Mot cu tru con hieu luc khi `validTo` null va trang thai khac `MOVED_OUT`; nguoi `ABSENT` van tinh la dang cu tru. Chuyen di (`MOVED_OUT`) la xoa mem: dien `validTo`, giu lai lich su.
 
-- `Gender`: `MALE`, `FEMALE`, `OTHER`.
-- `ResidenceStatus`: `PERMANENT`, `TEMPORARY`, `ABSENT`, `MOVED_OUT`.
-
-`MOVED_OUT` duoc su dung cho cu dan da chuyen di va la trang thai danh dau xoa mem.
-
-### Quan he
-
-Mot can ho co the co nhieu cu dan; moi cu dan co the thuoc mot can ho. Quan he danh sach cu dan trong `Apartment` co `CascadeType.ALL` va `FetchType.LAZY`.
+Database tao tu code cu co the con bang `residents` va cot `apartments.area`/`apartments.status`. Code hien tai khong dung chung; xem muc 7 ve script migration.
 
 ## 5. REST API hien co
+
+Moi loi deu tra body `ErrorResponse`:
+
+```json
+{ "error": "CONFLICT", "message": "Số phòng đã tồn tại", "timestamp": "2026-12-09T10:00:00", "details": [] }
+```
+
+- `ResourceNotFoundException` -> `404`, `error` = `RESOURCE_NOT_FOUND`.
+- `ResponseStatusException` -> dung status da nem, `error` = ten HTTP status (`BAD_REQUEST`, `UNAUTHORIZED`, `NOT_FOUND`, `CONFLICT`, ...).
+- JSON sai cu phap/rong -> `400 MALFORMED_REQUEST`; sai kieu hoac sai enum -> `400 VALIDATION_FAILED`, `details` chua truong loi; loi `@Valid` -> `400 VALIDATION_FAILED`.
+- `message` la thong bao tieng Viet de frontend hien thi.
 
 ### 5.1. Can ho (PBI-01)
 
@@ -123,46 +131,36 @@ Chi tiet hanh vi:
 - `areaM2` phai lon hon 0, toi da 2 chu so thap phan va khong vuot `99999999.99` (gioi han cot `NUMERIC(10,2)`); sai tra `400`.
 - `POST` khong nhan `status`: can ho moi chua co cu tru nen luon la `EMPTY`. `roomType` khong truyen thi mac dinh `RESIDENTIAL`.
 - `DELETE` tra `409` neu can ho dang `OCCUPIED`, hoac da co lich su cu tru (ke ca `MOVED_OUT`), lich su so huu hay khoan dong gop: cac bang nay co `apartment_id NOT NULL` va lich su phai duoc giu lai. Neu bang khac con tham chieu luc flush, service cung tra `409` thay vi `500`.
-- Khong tim thay can ho: `ResourceNotFoundException` -> `404`. Loi `400`/`409` dung `ResponseStatusException`. Ca hai deu duoc `GlobalExceptionHandler` chuyen thanh body `ErrorResponse` (`error`, `message`, `timestamp`, `details`), trong do `message` la thong bao tieng Viet.
+- `GET /api/apartments` nap kem cu tru bang `@EntityGraph` (override `findAll(Sort)` trong `ApartmentRepository`) de tinh `status` ma khong bi loi N+1 query.
+- Chua yeu cau dang nhap; phan quyen thuoc PBI-10.
 
-### 5.2. Cu dan
+### 5.2. Cu dan (PBI-02)
 
-Base path: `/api/residents`
+Base path: `/api/residents`. `id` cua cu dan la `id` cua ban ghi `Residencies`.
 
-| Method | Endpoint | Mo ta |
-|---|---|---|
-| `POST` | `/api/residents` | Tao cu dan moi |
-| `GET` | `/api/residents` | Lay danh sach cu dan chua chuyen di |
-| `GET` | `/api/residents?apartmentId={id}` | Lay cu dan chua chuyen di cua mot can ho |
-| `GET` | `/api/residents/{id}` | Tim cu dan theo ID |
-| `PATCH` | `/api/residents/{id}` | Cap nhat mot phan thong tin cu dan |
-| `DELETE` | `/api/residents/{id}` | Xoa mem cu dan bang trang thai `MOVED_OUT` |
+| Method | Endpoint | Mo ta | Thanh cong |
+|---|---|---|---|
+| `POST` | `/api/residents` | Tao cu dan moi (tao/tai su dung `People` va tao `Residencies`) | `201 Created` |
+| `GET` | `/api/residents` | Lay danh sach cu dan dang cu tru | `200 OK` |
+| `GET` | `/api/residents?apartmentId={id}` | Lay cu dan dang cu tru cua mot can ho | `200 OK` |
+| `GET` | `/api/residents/{id}` | Xem mot cu dan | `200 OK` |
+| `PATCH` | `/api/residents/{id}` | Cap nhat mot phan thong tin cu dan | `200 OK` |
+| `DELETE` | `/api/residents/{id}` | Xoa mem: chuyen `MOVED_OUT` va dien `validTo` | `204 No Content` |
 
-### Chi tiet hanh vi
+Chi tiet hanh vi:
 
-- `POST` yeu cau `fullName` va `relationshipWithHead`; cac truong nay khong duoc de trong va bi gioi han theo do dai cot trong database.
-- `POST` chap nhan `apartmentId` tuy chon. Neu co, can ho phai ton tai; neu khong truyen, cu dan duoc tao khong gan can ho.
-- `POST` tra `201 Created`, body la cu dan vua tao va header `Location` tro toi resource moi. `isHouseholdHead` mac dinh `false`, `residenceStatus` mac dinh `PERMANENT`.
-- `POST` tra `404 Not Found` neu `apartmentId` khong ton tai va `409 Conflict` neu `nationalId` da duoc su dung.
-- `GET /api/residents` va truy van co `apartmentId` deu loai tru cu dan co `residenceStatus=MOVED_OUT`.
-- `GET /api/residents/{id}` tra `404 Not Found` neu khong tim thay hoac cu dan da chuyen di (`MOVED_OUT`).
-- `PATCH` bo qua cac truong co gia tri `null`. Cac truong duoc cap nhat la `fullName`, `dateOfBirth`, `gender`, `phoneNumber`, `relationshipWithHead`, `isHouseholdHead`, `residenceStatus`.
-- `PATCH` khong cap nhat `nationalId` hoac `apartmentId`, du hai truong nay co trong `ResidentRequestDTO`.
-- `PATCH` tu choi cu dan da chuyen di. Khi khong tim thay cu dan hoac cu dan da chuyen di, service nem `ResourceNotFoundException` -> `404 Not Found`.
-- `DELETE` tu choi neu khong tim thay cu dan hoac cu dan da chuyen di; truong hop nay dung `ResourceNotFoundException`.
-- Xoa mem cap nhat ban ghi thay vi xoa vat ly. Khi thanh cong, endpoint tra `204 No Content`.
+- `POST` bat buoc `fullName`, `relationshipWithHead` va `apartmentId`; thieu tra `400`. `apartmentId` khong ton tai tra `404`. `POST` hien khong tra header `Location`.
+- Neu `nationalId` da thuoc mot nguoi trong `people`: nguoi do dang co cu tru hieu luc thi tra `409`; neu khong thi tai su dung ho so `People` do (cap nhat ho ten va cac truong duoc gui).
+- Moi can ho chi co toi da mot chu ho dang hieu luc; vi pham tra `409` (ap dung cho ca `POST` va `PATCH`).
+- `isHouseholdHead` mac dinh `false`, `residenceStatus` mac dinh `PERMANENT`.
+- `GET` (danh sach, theo can ho, theo id), `PATCH` va `DELETE` deu bo qua cu tru da ket thuc; khong tim thay hoac da chuyen di deu tra `404`.
+- `PATCH` bo qua truong `null`. Cap nhat duoc `fullName`, `dateOfBirth`, `gender`, `phoneNumber`, `relationshipWithHead`, `isHouseholdHead`, `residenceStatus`; dat `residenceStatus=MOVED_OUT` se dien `validTo`. Khong cap nhat `nationalId` hoac `apartmentId`, du hai truong nay co trong `ResidentRequestDTO`.
 
 Vi du:
 
 ```bash
-curl "http://localhost:8080/api/residents"
 curl "http://localhost:8080/api/residents?apartmentId=1"
-curl "http://localhost:8080/api/residents/1"
-```
 
-Tao cu dan:
-
-```bash
 curl -X POST "http://localhost:8080/api/residents" \
   -H "Content-Type: application/json" \
   -d '{
@@ -176,11 +174,7 @@ curl -X POST "http://localhost:8080/api/residents" \
     "isHouseholdHead": true,
     "residenceStatus": "PERMANENT"
   }'
-```
 
-Cap nhat mot phan:
-
-```bash
 curl -X PATCH "http://localhost:8080/api/residents/1" \
   -H "Content-Type: application/json" \
   -d '{"phoneNumber":"0900000000","residenceStatus":"TEMPORARY"}'
@@ -188,20 +182,29 @@ curl -X PATCH "http://localhost:8080/api/residents/1" \
 
 Ten enum trong JSON phai khop voi ten enum trong Java, vi du `FEMALE`, `PERMANENT` hoac `RESIDENTIAL`.
 
+### 5.3. Cac API khac
+
+| Base path | Endpoint | Ghi chu |
+|---|---|---|
+| `/api/auth` | `POST /login` | Tra JWT (`accessToken`, `tokenType`, `expiresInSeconds`, `role`). Chua co API tao tai khoan: user phai duoc tao truc tiep trong bang `app_users` voi mat khau BCrypt |
+| `/api/fee-configs` | `GET /current`, `POST`, `GET /history?page=&size=` | `POST` yeu cau vai tro `ACCOUNTANT`; `GET` yeu cau da dang nhap |
+| `/api/campaigns` | `POST`, `GET`, `GET /{id}`, `PATCH /{id}/status` | Chua phan quyen |
+| `/api/contributions` | `POST`, `GET`, `GET /{id}`, `PATCH /{id}/status` | Chua phan quyen |
+
 ## 6. DTO va repository
 
-- `ResidentRequestDTO`: cac truong dau vao cho cu dan, gom ca `apartmentId` va `nationalId`; viec khai bao trong DTO khong co nghia la tat ca deu duoc `PATCH` ho tro.
-- `ResidentResponseDTO`: du lieu cu dan tra ve, bao gom `apartmentId` thay vi serialize toan bo entity can ho.
-- `ApartmentRequestDTO` va `ApartmentResponseDTO`: DTO can ho da duoc khai bao, chua duoc su dung boi API.
-- `ResidentRepository`: cac truy van Spring Data JPA tim cu dan theo can ho, CCCD va trang thai cu tru.
-- `ApartmentRepository`: CRUD co ban, tim theo so can ho va kiem tra so can ho da ton tai.
+- `ApartmentRequestDTO` / `ApartmentResponseDTO`: dau vao (`roomNumber`, `floor`, `areaM2`, `roomType`) va du lieu tra ve can ho (them `id`, `status`, `createdAt`).
+- `ResidentRequestDTO` / `ResidentResponseDTO`: dau vao va du lieu tra ve cu dan, gop thong tin tu `People` va `Residencies`; tra `apartmentId` thay vi serialize ca entity can ho.
+- `ErrorResponse` / `FieldErrorDetail`: body loi chung. `PageResponse`: phan trang (dang dung o FeeConfig).
+- `ApartmentRepository`: CRUD, kiem tra trung `roomNumber` (`existsByRoomNumber`, `existsByRoomNumberAndIdNot`), `findAll(Sort)` nap kem cu tru.
+- `ResidentRepository` (repository cua `Residencies`): truy van cu tru con hieu luc theo can ho/nguoi va kiem tra chu ho. `PeopleRepository`: tim nguoi theo CCCD.
 
 ## 7. Cau hinh va chay local
 
 ### Yeu cau
 
 - JDK 17.
-- Docker va Docker Compose neu muon chay PostgreSQL local theo cau hinh repository.
+- PostgreSQL: dung Docker Compose cua repository hoac PostgreSQL cai san tren may.
 
 ### Khoi dong database
 
@@ -211,11 +214,37 @@ Tai thu muc goc repository:
 docker compose up -d
 ```
 
-`docker-compose.yml` chay PostgreSQL 15, tao database `bluemoon_db`, expose port `5432` va luu du lieu trong Docker volume `postgres_data`. Cau hinh ket noi database trong `backend/src/main/resources/application.properties` can khop voi database nay.
+`docker-compose.yml` chay PostgreSQL 15, tao database `bluemoon_db` voi user `bluemoon_admin`, expose port `5432` va luu du lieu trong Docker volume `postgres_data`.
+
+### Cau hinh ket noi
+
+`application.properties` doc bien moi truong, mac dinh khop voi Docker Compose:
+
+| Bien | Mac dinh |
+|---|---|
+| `DB_URL` | `jdbc:postgresql://localhost:5432/bluemoon_db` |
+| `DB_USERNAME` | `bluemoon_admin` |
+| `DB_PASSWORD` | `bluemoon_password123` |
+| `JWT_SECRET` | Gia tri `app.jwt.secret` (chi dung local) |
+| `JWT_EXPIRATION_MS` | `3600000` |
+
+Dung PostgreSQL cai san voi user khac thi dat bien moi truong (hoac Environment variables trong run configuration cua IDE), khong sua mat khau truc tiep vao file roi commit. Vi du PowerShell:
+
+```powershell
+$env:DB_USERNAME="postgres"; $env:DB_PASSWORD="<mat-khau-cua-ban>"
+```
+
+### Database tao tu code cu
+
+Neu bang `apartments` con cot `area` (double) va chua co `area_m2`, Hibernate khong tu them duoc cot `area_m2 NOT NULL` (log bao `column "area_m2" ... contains null values`) va API can ho loi `500`. Backup roi chay:
+
+```bash
+psql -h localhost -U <user> -d bluemoon_db -f docs/migrations/pbi01_apartments_area_m2.sql
+```
+
+Script chuyen `area` sang `area_m2`, them `CHECK (area_m2 > 0)`, doi `room_type` cu `STANDARD` thanh `RESIDENTIAL` va chay trong mot transaction (loi thi rollback). Database moi tao tu code hien tai khong can chay.
 
 ### Khoi dong backend
-
-Tai thu muc goc repository:
 
 ```bash
 ./mvnw -f backend/pom.xml spring-boot:run
@@ -229,49 +258,46 @@ Backend mac dinh chay tai `http://localhost:8080`.
 ./mvnw -f backend/pom.xml test
 ```
 
-Test hien co la `DemoApplicationTests.contextLoads`, kiem tra Spring context co the khoi dong. Chua thay test rieng cho controller, service, repository hoac logic nghiep vu.
+- `DemoApplicationTests.contextLoads` khoi dong toan bo Spring context nen can PostgreSQL dang chay.
+- `service/ApartmentServiceTest`: unit test nghiep vu can ho (Mockito), chia thanh cac class `@Nested`.
+- `controller/ApartmentControllerTest`: test tang HTTP cua API can ho (status code, header `Location`, body `ErrorResponse`) bang MockMvc standalone, khong can database.
+- Luu y: loc test bang `-Dtest=...` se KHONG chay cac test trong class `@Nested` (bao cao `Tests run: 0` cho `ApartmentServiceTest`). Hay chay ca bo test nhu lenh tren.
 
 ## 8. Cau hinh hien tai va luu y
 
-Trong `application.properties`:
-
-- JDBC URL ket noi PostgreSQL local tai port `5432`.
-- `spring.jpa.hibernate.ddl-auto=update`: Hibernate tu dong cap nhat schema; chua thay Flyway/Liquibase.
+- `spring.jpa.hibernate.ddl-auto=update`: Hibernate tu cap nhat schema nhung khong xoa/doi cot cu va khong tao `CHECK`; chua co Flyway/Liquibase. Script migration thu cong dat trong `docs/migrations/`.
 - `spring.jpa.show-sql=true`: in SQL ra log.
-- `server.port=8080`.
-
-`CorsConfig` dang ap dung cho tat ca path, cho phep moi origin pattern, cac HTTP method pho bien va moi header; dong thoi cho phep credentials. Can gioi han origin truoc khi dua vao moi truong production.
-
-Spring Security co trong dependencies, nhung chua thay cau hinh `SecurityFilterChain` hoac API dang nhap/phan quyen tu dinh nghia. Can kiem tra hanh vi bao mat thuc te khi chay ung dung.
-
-Thong tin ket noi va secrets nen duoc quan ly qua environment variables hoac secret store theo tung moi truong; khong nen dung credentials mac dinh trong Compose cho production.
+- Mui gio Jackson va Hibernate: `Asia/Ho_Chi_Minh`. Jackson tu choi ep kieu so thuc thanh so nguyen va ep kieu scalar.
+- `CorsConfig` cho phep moi origin pattern, cac HTTP method pho bien, moi header va credentials. Can gioi han origin truoc khi dua vao production.
+- `JwtAuthenticationFilter`: khong co header `Bearer` thi cho qua (an danh); token sai/het han tra `401`. Endpoint co `@PreAuthorize` ma goi an danh hoac sai vai tro se bi Spring Security tu choi.
+- Secrets: credentials mac dinh trong Compose va `app.jwt.secret` chi dung cho local; moi truong khac phai dat qua bien moi truong.
 
 ## 9. Cac diem chua hoan thien
 
-- **EP-01 - Can ho va cu dan:** API CRUD can ho (PBI-01) da co. Trang thai can ho duoc suy ra tu cu tru con hieu luc nen tu cap nhat khi them/sua cu dan.
-- **EP-02 - Danh muc khoan thu:** Chua co entity/API cau hinh phi dich vu, phi quan ly theo m2 hoac quan ly dot dong gop tu nguyen.
+- **EP-01 - Can ho va cu dan:** API can ho (PBI-01) day du. Cu dan chua co API quan ly lich su so huu (`apartment_ownerships`) va chua ghi Audit Log (yeu cau cua US-02).
+- **EP-02 - Danh muc khoan thu:** Da co cau hinh phi (`/api/fee-configs`), dot dong gop va khoan dong gop.
 - **EP-03 - Lap hoa don va thu phi:** Chua co lap bang ke dinh ky, ghi nhan thanh toan, cap nhat cong no hoac xuat/in bien lai.
 - **EP-04 - Tra cuu va bao cao:** Chua co API tra cuu lich su phi, danh sach ho no, thong ke thu chi hay ket xuat Excel/PDF.
-- **EP-05 - Tai khoan:** Chua co API dang nhap, doi mat khau hoac quan ly tai khoan.
-- **NFR-01 - Bao mat:** Chua co ma hoa BCrypt, xac thuc JWT hoac phan quyen theo vai tro BQT, Ke toan, Thu quy va Cu dan. Dependency Spring Security runtime hien dang bi comment.
+- **EP-05 - Tai khoan:** Da co dang nhap JWT; chua co doi mat khau, tao/quan ly tai khoan.
+- **NFR-01 - Bao mat:** Da co BCrypt va JWT. Chua phan quyen theo vai tro cho cac API ngoai `/api/fee-configs` (PBI-10); `SecurityConfig` van `permitAll`.
 - **NFR-02 - Hieu nang:** Chua co kiem thu/xac nhan muc tieu tim kiem va nap bang ke duoi 3 giay voi 10.000 ban ghi.
-- **NFR-03 - Audit Trail:** Chua co Audit Log ghi nguoi thao tac, thoi gian va gia tri truoc/sau cho du lieu nhay cam.
-- **NFR-04 - Kha nang su dung:** Giao dien 100% tieng Viet va muc tieu xac nhan thu tien trong toi da 4 thao tac thuoc pham vi frontend; backend chua co luong thanh toan de xac nhan tieu chi nay.
-- Chua thay `@ControllerAdvice` de chuan hoa response loi.
-- Xu ly truong hop khong tim thay cu dan chua thong nhat giua `PATCH` va `DELETE`.
-- Chua co migration schema hoac cau hinh profiles rieng cho local/test/production.
-- Test: `DemoApplicationTests` kiem tra context khoi dong; `service/ApartmentServiceTest` la unit test nghiep vu can ho (Mockito, khong can database), chay rieng bang `./mvnw -f backend/pom.xml test '-Dtest=ApartmentServiceTest*'` (can dau `*` vi test chia thanh cac `@Nested` class). Chua co test cho cac module khac.
+- **NFR-03 - Audit Trail:** Moi `FeeConfigService` ghi audit log; cu dan va thanh toan chua ghi.
+- **NFR-04 - Kha nang su dung:** Giao dien tieng Viet va xac nhan thu tien trong toi da 4 thao tac thuoc pham vi frontend.
+- Chua co migration tu dong hoac cau hinh profiles rieng cho local/test/production.
+- Test moi co cho module can ho; cac module khac chua co test.
 
 ## 10. Vi tri file quan trong
 
 - `backend/pom.xml`: dependencies, Java version va cau hinh Maven.
-- `backend/src/main/resources/application.properties`: cau hinh ung dung va datasource.
+- `backend/src/main/resources/application.properties`: cau hinh ung dung, datasource, JWT.
 - `backend/src/main/java/com/example/demo/controller/ApartmentController.java`: REST endpoints can ho.
 - `backend/src/main/java/com/example/demo/service/ApartmentService.java`: validate, kiem tra trung `roomNumber`, chan xoa can ho co cu dan/lich su va map DTO.
 - `backend/src/main/java/com/example/demo/controller/ResidentController.java`: REST endpoints cu dan.
-- `backend/src/main/java/com/example/demo/service/ResidentService.java`: logic truy van, `PATCH`, xoa mem va map DTO.
+- `backend/src/main/java/com/example/demo/service/ResidentService.java`: tao cu dan (People + Residencies), `PATCH`, xoa mem va map DTO.
+- `backend/src/main/java/com/example/demo/exception/GlobalExceptionHandler.java`: chuyen exception thanh `ErrorResponse`.
+- `backend/src/main/java/com/example/demo/config/SecurityConfig.java`, `security/JwtAuthenticationFilter.java`, `service/JwtService.java`: xac thuc JWT.
 - `backend/src/main/java/com/example/demo/entity/`: entity va enum.
 - `backend/src/main/java/com/example/demo/dto/`: request/response DTO.
 - `backend/src/main/java/com/example/demo/repository/`: repository JPA.
-- `backend/src/main/java/com/example/demo/config/CorsConfig.java`: cau hinh CORS.
-- `backend/src/test/java/com/example/demo/DemoApplicationTests.java`: test context Spring.
+- `backend/src/test/java/com/example/demo/`: test.
+- `docs/migrations/`: script migration thu cong.

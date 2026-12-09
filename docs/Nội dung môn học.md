@@ -14,7 +14,7 @@ $$
 
 * **Bản chất:** Là một nhóm các chức năng liên quan mật thiết với nhau, nằm dưới **Epic** (chủ đề lớn)[cite: 1]. Nếu Epic là "một chương sách" thì Feature là "từng mục nhỏ" trong chương đó. Feature vẫn mang tính khái quát, chưa đủ chi tiết để lập trình viên ngồi vào code ngay.
 * **Trong file `.docx` của nhóm:**
-  * Nhóm chia dự án thành 4 Epic lớn (`EP-01` đến `EP-04`), mỗi Epic tách thành 2 Feature (`FT-01` đến `FT-08`)[cite: 1].
+  * Nhóm chia dự án thành 5 Epic lớn (`EP-01` đến `EP-05`), mỗi Epic tách thành 2 Feature (`FT-01` đến `FT-10`)[cite: 1].
   * *Ví dụ:* Từ `EP-01: Quản lý Căn hộ & Cư dân`, nhóm tách ra `FT-01: Quản lý thông tin căn hộ (phòng, loại phòng, diện tích)` và `FT-02: Quản lý nhân khẩu và tình trạng cư trú`[cite: 1].
 
 ### 2. User Story (US – Câu chuyện người dùng)
@@ -24,7 +24,7 @@ $$
   2. **Acceptance Criteria (AC – Tiêu chí chấp nhận):** Viết theo cấu trúc **Given – When – Then** (Bối cảnh – Hành động – Kết quả mong đợi)[cite: 1]. Đây là "đề bài" để dev biết phải code logic thế nào và tester biết phải kiểm thử ra sao.
 * **Trong file `.docx` của nhóm:**
   * *Ví dụ `US-01` (thuộc `FT-01`):* *"As a Trưởng Ban Quản trị, I want to thêm mới hồ sơ thông tin căn hộ, so that hệ thống có dữ liệu mặt bằng chính xác."*[cite: 1]
-  * Đi kèm AC: **Given** đang ở màn hình Quản lý Căn hộ $\rightarrow$ **When** nhập mã phòng, diện tích, loại phòng và bấm Lưu $\rightarrow$ **Then** căn hộ được lưu vào database với trạng thái `VACANT` và hiện lên danh sách[cite: 1].
+  * Đi kèm AC: **Given** đang ở màn hình Quản lý Căn hộ $\rightarrow$ **When** nhập mã phòng, diện tích, loại phòng và bấm Lưu $\rightarrow$ **Then** căn hộ được lưu vào database với trạng thái `EMPTY` và hiện lên danh sách[cite: 1].
 
 ### 3. PBI (Product Backlog Item – Hạng mục tồn đọng sản phẩm)
 
@@ -33,7 +33,7 @@ $$
   * **User Story** là *cách viết nội dung* mô tả một tính năng cho người dùng[cite: 1].
   * **PBI** là *đơn vị quản lý công việc* trong bảng kế hoạch[cite: 1]. Phần lớn PBI chính là các User Story đã được chốt đưa vào kế hoạch, ngoài ra PBI còn có thể là các task kỹ thuật (như dựng database, cấu hình bảo mật JWT) hoặc sửa lỗi.
   * Khi đưa một US vào bảng PBI, nhóm trưởng sẽ gắn thêm 2 thông tin quản lý: **Độ ưu tiên (MoSCoW)** (*Must-have*: bắt buộc phải có; *Should-have*: nên có) và **Thời điểm làm (Sprint dự kiến)**[cite: 1].
-* **Lưu ý lỗi nhỏ trong file `.docx` của nhóm:** Ở bảng 3.3, nhóm liệt kê `PBI-01` đến `PBI-08` tương ứng với 8 tính năng, nhưng ở mục 3.2 nhóm mới viết chi tiết đến `US-04`[cite: 1]. Vì vậy các dòng `PBI-04, PBI-05, PBI-06, PBI-07` đang bị khuyết phần mô tả User Story và tiêu chí Given-When-Then bên trên[cite: 1].
+* **Hiện trạng file `.docx` của nhóm:** Bảng 3.3 liệt kê `PBI-01` đến `PBI-10`, và mục 3.2 đã viết đủ `US-01` đến `US-10` kèm tiêu chí Given-When-Then (bản trước chỉ viết đến `US-04`, nay đã bổ sung).
 
 ### 4. Ma trận truy vết yêu cầu (Traceability Matrix)
 
@@ -41,7 +41,7 @@ $$
 * **Tại sao phải làm bảng này?**
   1. **Chống làm sót việc:** Đảm bảo mọi mong muốn của Ban quản trị chung cư (`RAW-01` đến `RAW-08`) đều đã được chuyển thành code trong hệ thống[cite: 1].
   2. **Chống làm thừa việc (Scope Creep):** Đảm bảo nhóm không tự ý code những tính năng ngoài đề bài.
-  3. **Dễ khoanh vùng khi sửa đổi:** Sau này nếu giảng viên hoặc BQT yêu cầu đổi cách tính phí (`RAW-04`), bạn chỉ cần nhìn ngang theo hàng của `RAW-04` là biết ngay phải sửa ở `EP-03` $\rightarrow$ `FT-05` $\rightarrow$ `US-03` mà không phải dò lại từ đầu[cite: 1].
+  3. **Dễ khoanh vùng khi sửa đổi:** Sau này nếu giảng viên hoặc BQT yêu cầu đổi cách tính phí (`RAW-04`), bạn chỉ cần nhìn ngang theo hàng của `RAW-04` là biết ngay phải sửa ở `EP-03` $\rightarrow$ `FT-05` $\rightarrow$ `US-05` mà không phải dò lại từ đầu[cite: 1].
 
 ---
 
