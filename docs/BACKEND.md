@@ -4,7 +4,9 @@
 
 Backend la ung dung REST API quan ly cu dan va can ho, duoc viet bang Java va Spring Boot. Ma nguon nam trong `backend/`; package goc la `com.example.demo`.
 
-Hien tai API moi tap trung vao cu dan. Mo hinh va repository cho can ho da co, nhung chua co controller/service de cung cap API quan ly can ho. Thu muc frontend khong thuoc pham vi tai lieu nay.
+Theo dac ta BlueMoon, backend can ho tro 5 nhom: quan ly can ho/cu dan (EP-01), danh muc khoan thu (EP-02), lap hoa don va thu phi (EP-03), tra cuu/bao cao (EP-04), tai khoan va bao mat (EP-05). Hien tai API moi tap trung vao cu dan; entity, DTO va repository cho can ho da co nhung chua co API quan ly can ho. Cac module khoan thu, hoa don, thanh toan, bao cao va tai khoan chua duoc trien khai. Cac yeu cau nay duoc liet ke rieng voi trang thai hien thuc o muc 9, khong dong nghia voi chuc nang da co trong backend.
+
+Thu muc frontend khong thuoc pham vi tai lieu nay.
 
 ## 2. Cong nghe
 
@@ -13,7 +15,8 @@ Hien tai API moi tap trung vao cu dan. Mo hinh va repository cho can ho da co, n
 - Spring Web MVC cho REST API.
 - Spring Data JPA va Hibernate cho truy cap du lieu.
 - PostgreSQL JDBC driver.
-- Spring Security va Spring Validation co trong dependencies; chua thay cau hinh bao mat, xac thuc hay validation API rieng.
+- Spring Security runtime dang bi comment trong `pom.xml`; hien chi co dependency `spring-boot-starter-security-test` cho test. Chua co cau hinh xac thuc, phan quyen, BCrypt hay JWT.
+- Spring Validation co trong dependencies, nhung DTO/controller hien chua khai bao va kich hoat validation request bang annotation va `@Valid`.
 - Lombok cho getter/setter, constructor va builder.
 
 ## 3. Cau truc ma nguon
@@ -96,6 +99,8 @@ Enum:
 ### Quan he
 
 Mot can ho co the co nhieu cu dan; moi cu dan co the thuoc mot can ho. Quan he danh sach cu dan trong `Apartment` co `CascadeType.ALL` va `FetchType.LAZY`.
+
+**Luu y theo dac ta:** US-01 yeu cau can ho moi co trang thai mac dinh `EMPTY`; entity hien mac dinh `OCCUPIED`. Day la chenh lech can duoc xu ly khi trien khai nghiep vu quan ly can ho.
 
 ## 5. REST API hien co
 
@@ -220,10 +225,17 @@ Thong tin ket noi va secrets nen duoc quan ly qua environment variables hoac sec
 
 ## 9. Cac diem chua hoan thien
 
-- Chua co API CRUD can ho, mac du entity, DTO va repository can ho da co.
+- **EP-01 - Can ho va cu dan:** Chua co API CRUD can ho, mac du entity, DTO va repository can ho da co. US-01 yeu cau dien tich lon hon 0 va trang thai mac dinh `EMPTY`; hien chua co validation dien tich va entity mac dinh `OCCUPIED`. Khi them/sua cu dan, service chua tu dong cap nhat trang thai can ho theo tinh trang co nguoi o.
+- **EP-02 - Danh muc khoan thu:** Chua co entity/API cau hinh phi dich vu, phi quan ly theo m2 hoac quan ly dot dong gop tu nguyen.
+- **EP-03 - Lap hoa don va thu phi:** Chua co lap bang ke dinh ky, ghi nhan thanh toan, cap nhat cong no hoac xuat/in bien lai.
+- **EP-04 - Tra cuu va bao cao:** Chua co API tra cuu lich su phi, danh sach ho no, thong ke thu chi hay ket xuat Excel/PDF.
+- **EP-05 - Tai khoan:** Chua co API dang nhap, doi mat khau hoac quan ly tai khoan.
+- **NFR-01 - Bao mat:** Chua co ma hoa BCrypt, xac thuc JWT hoac phan quyen theo vai tro BQT, Ke toan, Thu quy va Cu dan. Dependency Spring Security runtime hien dang bi comment.
+- **NFR-02 - Hieu nang:** Chua co kiem thu/xac nhan muc tieu tim kiem va nap bang ke duoi 3 giay voi 10.000 ban ghi.
+- **NFR-03 - Audit Trail:** Chua co Audit Log ghi nguoi thao tac, thoi gian va gia tri truoc/sau cho du lieu nhay cam.
+- **NFR-04 - Kha nang su dung:** Giao dien 100% tieng Viet va muc tieu xac nhan thu tien trong toi da 4 thao tac thuoc pham vi frontend; backend chua co luong thanh toan de xac nhan tieu chi nay.
 - Chua thay `@ControllerAdvice` de chuan hoa response loi.
 - Xu ly truong hop khong tim thay cu dan chua thong nhat giua `PATCH` va `DELETE`.
-- DTO chua co annotation validation va controller chua kich hoat validation request.
 - Chua co migration schema hoac cau hinh profiles rieng cho local/test/production.
 - Test hien tai chi kiem tra context khoi dong.
 
