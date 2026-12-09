@@ -8,7 +8,7 @@ import java.time.ZoneId;
 @Configuration
 public class TimeConfig {
     //Dùng ZoneId cố định như plan yêu cầu để đồng bộ thời gian.
-    public static final ZoneId ZONE = ZoneId.of("Asia/Ha_Noi");
+    public static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     @Bean
     public Clock clock() {

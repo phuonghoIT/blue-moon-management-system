@@ -1,7 +1,7 @@
 package com.example.demo.controller;
 
-import com.example.dto.*;
-import com.example.service.FeeConfigService;
+import com.example.demo.dto.*;
+import com.example.demo.service.FeeConfigService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -10,7 +10,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-
 import java.net.URI;
 
 @RestController
@@ -32,8 +31,8 @@ public class FeeConfigController {
 
     @PostMapping // Không có path "/"
     @PreAuthorize("hasRole('ACCOUNTANT')")
-    public ResponseEntity<FeeConfigResponseDTO> create(@Valid @RequestBody FeeConfigRequestDTO req, Authentication auth) {
-        FeeConfigResponseDTO response = feeConfigService.create(req, auth.getName());
+    public ResponseEntity<FeeConfigResponseDTO> create(@Valid @RequestBody FeeConfigRequestDTO req) {
+        FeeConfigResponseDTO response = feeConfigService.create(req, null, "system");
         return ResponseEntity.created(URI.create("/api/fee-configs/current")).body(response);
     }
 

@@ -1,7 +1,8 @@
 package com.example.demo.exception;
 
-import com.example.dto.ErrorResponse;
-import com.example.dto.FieldErrorDetail;
+import com.example.demo.dto.ErrorResponse;
+import com.example.demo.dto.FieldErrorDetail;
+import com.example.demo.exception.ResourceNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -30,7 +31,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleNotReadable(HttpMessageNotReadableException ex) {
         if (ex.getCause() instanceof InvalidFormatException ife) {
             if (!ife.getPath().isEmpty()) {
-                String field = ife.getPath().get(0).getFieldName();
+                String field = ife.getPath().get(0).getPropertyName();
                 return buildError("VALIDATION_FAILED", "Dữ liệu không hợp lệ", HttpStatus.BAD_REQUEST,
                         List.of(new FieldErrorDetail(field, "INVALID_TYPE", "Sai kiểu dữ liệu")));
             }
@@ -41,6 +42,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(FeeConfigNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleNotFound(FeeConfigNotFoundException ex) {
         return buildError("FEE_CONFIG_NOT_FOUND", ex.getMessage(), HttpStatus.NOT_FOUND, List.of());
+    }
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleResourceNotFound(ResourceNotFoundException ex) {
+        return buildError("RESOURCE_NOT_FOUND", ex.getMessage(), HttpStatus.NOT_FOUND, List.of());
     }
 
     @ExceptionHandler(FeeConfigUnchangedException.class)

@@ -14,12 +14,11 @@ public class FeeConfigHistoryResponseDTO {
 
     public FeeConfigHistoryResponseDTO() {}
 
-    public FeeConfigHistoryResponseDTO(Long id, Long feeConfigId,
+    public FeeConfigHistoryResponseDTO(Long id,
                                        Integer oldServiceFee, Integer newServiceFee,
                                        Integer oldManagementFee, Integer newManagementFee,
                                        LocalDateTime changedAt, String changedBy) {
         this.id = id;
-        this.feeConfigId = feeConfigId;
         this.oldServiceFee = oldServiceFee;
         this.newServiceFee = newServiceFee;
         this.oldManagementFee = oldManagementFee;
