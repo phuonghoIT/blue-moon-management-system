@@ -26,8 +26,8 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "contributions", indexes = {
-        @Index(name = "idx_contributions_campaign", columnList = "campaign_id"),
-        @Index(name = "idx_contributions_apartment", columnList = "apartment_id")
+		@Index(name = "idx_contributions_campaign", columnList = "campaign_id"),
+		@Index(name = "idx_contributions_apartment", columnList = "apartment_id")
 })
 @Getter
 @Setter
@@ -36,42 +36,42 @@ import java.time.LocalDateTime;
 @Builder
 public class Contribution {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Long id;
 
-    @NotNull
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "campaign_id", nullable = false)
-    private Campaign campaign;
+	@NotNull
+	@ManyToOne(fetch = FetchType.LAZY, optional = false)
+	@JoinColumn(name = "campaign_id", nullable = false)
+	private Campaign campaign;
 
-    @NotNull
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "apartment_id", nullable = false)
-    private Apartment apartment;
+	@NotNull
+	@ManyToOne(fetch = FetchType.LAZY, optional = false)
+	@JoinColumn(name = "apartment_id", nullable = false)
+	private Apartment apartment;
 
-    @NotNull
-    @DecimalMin(value = "0.01")
-    @Column(name = "amount", nullable = false, precision = 14, scale = 2)
-    private BigDecimal amount;
+	@NotNull
+	@DecimalMin(value = "0.01")
+	@Column(name = "amount", nullable = false, precision = 14, scale = 2)
+	private BigDecimal amount;
 
-    @NotNull
-    @Enumerated(EnumType.STRING)
-    @Column(name = "status", nullable = false, length = 20)
-    @Builder.Default
-    private ContributionStatus status = ContributionStatus.PENDING;
+	@NotNull
+	@Enumerated(EnumType.STRING)
+	@Column(name = "status", nullable = false, length = 20)
+	@Builder.Default
+	private ContributionStatus status = ContributionStatus.PENDING;
 
-    @NotNull
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
+	@NotNull
+	@Column(name = "created_at", nullable = false, updatable = false)
+	private LocalDateTime createdAt;
 
-    @PrePersist
-    protected void onCreate() {
-        if (createdAt == null) {
-            createdAt = LocalDateTime.now();
-        }
-        if (status == null) {
-            status = ContributionStatus.PENDING;
-        }
-    }
+	@PrePersist
+	protected void onCreate() {
+		if (createdAt == null) {
+			createdAt = LocalDateTime.now();
+		}
+		if (status == null) {
+			status = ContributionStatus.PENDING;
+		}
+	}
 }
