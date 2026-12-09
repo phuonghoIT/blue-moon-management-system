@@ -1,6 +1,7 @@
 package com.example.demo.service;
 
 import com.example.demo.entity.User;
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -18,8 +19,8 @@ public class JwtService {
     private final long expirationMs;
 
     public JwtService(
-            @Value("${app.jwt.secret:}") String base64Secret,
-            @Value("${app.jwt.expiration-ms:3600000}") long expirationMs) {
+            @Value("${JWT_SECRET:${app.jwt.secret:}}") String base64Secret,
+            @Value("${JWT_EXPIRATION_MS:${app.jwt.expiration-ms:3600000}}") long expirationMs) {
         this.base64Secret = base64Secret;
         this.expirationMs = expirationMs;
     }
@@ -34,16 +35,29 @@ public class JwtService {
 
         Instant issuedAt = Instant.now();
         Instant expiresAt = issuedAt.plusMillis(expirationMs);
-        SecretKey key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(base64Secret));
-
         return Jwts.builder()
                 .subject(user.getId().toString())
                 .claim("username", user.getUsername())
                 .claim("role", user.getRole().name())
                 .issuedAt(Date.from(issuedAt))
                 .expiration(Date.from(expiresAt))
-                .signWith(key)
+                .signWith(signingKey())
                 .compact();
+    }
+
+    public Claims parseToken(String token) {
+        return Jwts.parser()
+                .verifyWith(signingKey())
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+    }
+
+    private SecretKey signingKey() {
+        if (base64Secret.isBlank()) {
+            throw new IllegalStateException("JWT_SECRET must be configured with a Base64-encoded key");
+        }
+        return Keys.hmacShaKeyFor(Decoders.BASE64.decode(base64Secret));
     }
 
     public long getExpiresInSeconds() {
