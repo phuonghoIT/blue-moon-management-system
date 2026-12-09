@@ -145,10 +145,10 @@ Base path: `/api/residents`
 - `POST` tra `201 Created`, body la cu dan vua tao va header `Location` tro toi resource moi. `isHouseholdHead` mac dinh `false`, `residenceStatus` mac dinh `PERMANENT`.
 - `POST` tra `404 Not Found` neu `apartmentId` khong ton tai va `409 Conflict` neu `nationalId` da duoc su dung.
 - `GET /api/residents` va truy van co `apartmentId` deu loai tru cu dan co `residenceStatus=MOVED_OUT`.
-- `GET /api/residents/{id}` hien khong loc `MOVED_OUT`, nen van co the tra ve cu dan da chuyen di.
+- `GET /api/residents/{id}` tra `404 Not Found` neu khong tim thay hoac cu dan da chuyen di (`MOVED_OUT`).
 - `PATCH` bo qua cac truong co gia tri `null`. Cac truong duoc cap nhat la `fullName`, `dateOfBirth`, `gender`, `phoneNumber`, `relationshipWithHead`, `isHouseholdHead`, `residenceStatus`.
 - `PATCH` khong cap nhat `nationalId` hoac `apartmentId`, du hai truong nay co trong `ResidentRequestDTO`.
-- `PATCH` tu choi cu dan da chuyen di. Khi khong tim thay cu dan hoac cu dan da chuyen di, service hien nem `RuntimeException`.
+- `PATCH` tu choi cu dan da chuyen di. Khi khong tim thay cu dan hoac cu dan da chuyen di, service nem `ResourceNotFoundException` -> `404 Not Found`.
 - `DELETE` tu choi neu khong tim thay cu dan hoac cu dan da chuyen di; truong hop nay dung `ResourceNotFoundException`.
 - Xoa mem cap nhat ban ghi thay vi xoa vat ly. Khi thanh cong, endpoint tra `204 No Content`.
 

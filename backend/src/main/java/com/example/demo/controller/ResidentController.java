@@ -35,7 +35,7 @@ public class ResidentController {
     @GetMapping("/{id}")
     public ResponseEntity<ResidentResponseDTO> getResident(@PathVariable Long id) {
         ResidentResponseDTO result = residentService.getResidents(id);
-        return result != null ? ResponseEntity.ok(result) : ResponseEntity.notFound().build();
+        return ResponseEntity.ok(result);
     }
 
 
