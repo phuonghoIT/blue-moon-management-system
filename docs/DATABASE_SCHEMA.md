@@ -26,44 +26,44 @@ Quy uoc:
 
 Thong tin can ho, khong chua trang thai cu tru tinh toan.
 
-| Cot | Kieu | Rang buoc / y nghia |
-|---|---|---|
-| `id` | BIGINT | PK |
-| `room_number` | VARCHAR(20) | NOT NULL, UNIQUE |
-| `floor` | INTEGER | NOT NULL |
-| `area_m2` | NUMERIC(10,2) | NOT NULL, CHECK > 0 |
-| `room_type` | VARCHAR(30) | KIOT, PODIUM, RESIDENTIAL, PENTHOUSE |
-| `created_at` | TIMESTAMPTZ | NOT NULL |
+| Cot             | Kieu          | Rang buoc / y nghia                  |
+| --------------- | ------------- | ------------------------------------ |
+| `id`          | BIGINT        | PK                                   |
+| `room_number` | VARCHAR(20)   | NOT NULL, UNIQUE                     |
+| `floor`       | INTEGER       | NOT NULL                             |
+| `area_m2`     | NUMERIC(10,2) | NOT NULL, CHECK > 0                  |
+| `room_type`   | VARCHAR(30)   | KIOT, PODIUM, RESIDENTIAL, PENTHOUSE |
+| `created_at`  | TIMESTAMPTZ   | NOT NULL                             |
 
 ### `people`
 
 Ho so mot ca nhan. Nguoi co the la cu dan, chu so huu hoac ca hai.
 
-| Cot | Kieu | Rang buoc / y nghia |
-|---|---|---|
-| `id` | BIGINT | PK |
-| `full_name` | VARCHAR(100) | NOT NULL |
-| `national_id` | VARCHAR(20) | UNIQUE khi khong NULL |
-| `date_of_birth` | DATE | NULL |
-| `phone_number` | VARCHAR(20) | NULL |
-| `gender` | VARCHAR(10) | MALE, FEMALE, OTHER; NULL duoc |
-| `created_at` | TIMESTAMPTZ | NOT NULL |
+| Cot               | Kieu         | Rang buoc / y nghia            |
+| ----------------- | ------------ | ------------------------------ |
+| `id`            | BIGINT       | PK                             |
+| `full_name`     | VARCHAR(100) | NOT NULL                       |
+| `national_id`   | VARCHAR(20)  | UNIQUE khi khong NULL          |
+| `date_of_birth` | DATE         | NULL                           |
+| `phone_number`  | VARCHAR(20)  | NULL                           |
+| `gender`        | VARCHAR(10)  | MALE, FEMALE, OTHER; NULL duoc |
+| `created_at`    | TIMESTAMPTZ  | NOT NULL                       |
 
 ### `residencies`
 
 Lich su cu tru cua mot nguoi tai mot can ho. Tach bang nay khoi `people` de ho tro lich su chuyen den/chuyen di va nguoi khong cu tru tai can ho minh so huu.
 
-| Cot | Kieu | Rang buoc / y nghia |
-|---|---|---|
-| `id` | BIGINT | PK |
-| `person_id` | BIGINT | FK -> `people.id`, NOT NULL |
-| `apartment_id` | BIGINT | FK -> `apartments.id`, NOT NULL |
-| `relationship_with_head` | VARCHAR(50) | NOT NULL |
-| `is_household_head` | BOOLEAN | NOT NULL, mac dinh FALSE |
-| `residence_status` | VARCHAR(20) | PERMANENT, TEMPORARY, ABSENT, MOVED_OUT |
-| `valid_from` | DATE | NOT NULL |
-| `valid_to` | DATE | NULL khi dang hieu luc |
-| `created_at` | TIMESTAMPTZ | NOT NULL |
+| Cot                        | Kieu        | Rang buoc / y nghia                     |
+| -------------------------- | ----------- | --------------------------------------- |
+| `id`                     | BIGINT      | PK                                      |
+| `person_id`              | BIGINT      | FK -> `people.id`, NOT NULL           |
+| `apartment_id`           | BIGINT      | FK -> `apartments.id`, NOT NULL       |
+| `relationship_with_head` | VARCHAR(50) | NOT NULL                                |
+| `is_household_head`      | BOOLEAN     | NOT NULL, mac dinh FALSE                |
+| `residence_status`       | VARCHAR(20) | PERMANENT, TEMPORARY, ABSENT, MOVED_OUT |
+| `valid_from`             | DATE        | NOT NULL                                |
+| `valid_to`               | DATE        | NULL khi dang hieu luc                  |
+| `created_at`             | TIMESTAMPTZ | NOT NULL                                |
 
 Nguoi dung co the co nhieu dong cu tru lich su, nhung toi da mot dong dang hieu luc. Moi can ho co toi da mot chu ho dang hieu luc. Hai quy tac nay can duoc bao ve bang partial unique index tren PostgreSQL.
 
@@ -71,14 +71,14 @@ Nguoi dung co the co nhieu dong cu tru lich su, nhung toi da mot dong dang hieu 
 
 Bang luu lich su so huu. Mot nguoi co the so huu nhieu can; moi can co the co nhieu ban ghi chu so huu qua cac thoi diem, nhung chi toi da mot ban ghi dang hieu luc.
 
-| Cot | Kieu | Rang buoc / y nghia |
-|---|---|---|
-| `id` | BIGINT | PK |
-| `person_id` | BIGINT | FK -> `people.id`, NOT NULL |
-| `apartment_id` | BIGINT | FK -> `apartments.id`, NOT NULL |
-| `valid_from` | DATE | NOT NULL |
-| `valid_to` | DATE | NULL khi dang so huu |
-| `created_at` | TIMESTAMPTZ | NOT NULL |
+| Cot              | Kieu        | Rang buoc / y nghia               |
+| ---------------- | ----------- | --------------------------------- |
+| `id`           | BIGINT      | PK                                |
+| `person_id`    | BIGINT      | FK -> `people.id`, NOT NULL     |
+| `apartment_id` | BIGINT      | FK -> `apartments.id`, NOT NULL |
+| `valid_from`   | DATE        | NOT NULL                          |
+| `valid_to`     | DATE        | NULL khi dang so huu              |
+| `created_at`   | TIMESTAMPTZ | NOT NULL                          |
 
 Moi can ho chi co toi da mot dong so huu dang hieu luc. Bao ve bang partial unique index tren `apartment_id` voi dieu kien `valid_to IS NULL`; khong tao unique constraint tren `person_id`, nen mot nguoi co the so huu nhieu can ho. Khi doi chu, dong hien tai duoc dong bang cach dien `valid_to`, sau do tao dong so huu moi.
 
@@ -86,16 +86,16 @@ Moi can ho chi co toi da mot dong so huu dang hieu luc. Bao ve bang partial uniq
 
 Tai khoan xac thuc; khong luu mat khau goc.
 
-| Cot | Kieu | Rang buoc / y nghia |
-|---|---|---|
-| `id` | BIGINT | PK |
-| `username` | VARCHAR(100) | NOT NULL, UNIQUE |
-| `password_hash` | VARCHAR(255) | NOT NULL, BCrypt hash |
-| `person_id` | BIGINT | FK -> `people.id`, UNIQUE, NULL cho nhan vien chua co ho so cu dan |
-| `role` | VARCHAR(20) | MANAGER, ACCOUNTANT, CASHIER, RESIDENT |
-| `active` | BOOLEAN | NOT NULL, mac dinh TRUE |
-| `created_at` | TIMESTAMPTZ | NOT NULL |
-| `updated_at` | TIMESTAMPTZ | NOT NULL |
+| Cot               | Kieu         | Rang buoc / y nghia                                                  |
+| ----------------- | ------------ | -------------------------------------------------------------------- |
+| `id`            | BIGINT       | PK                                                                   |
+| `username`      | VARCHAR(100) | NOT NULL, UNIQUE                                                     |
+| `password_hash` | VARCHAR(255) | NOT NULL, BCrypt hash                                                |
+| `person_id`     | BIGINT       | FK -> `people.id`, UNIQUE, NULL cho nhan vien chua co ho so cu dan |
+| `role`          | VARCHAR(20)  | MANAGER, ACCOUNTANT, CASHIER, RESIDENT                               |
+| `active`        | BOOLEAN      | NOT NULL, mac dinh TRUE                                              |
+| `created_at`    | TIMESTAMPTZ  | NOT NULL                                                             |
+| `updated_at`    | TIMESTAMPTZ  | NOT NULL                                                             |
 
 JWT chi chua dinh danh va vai tro can thiet; server van phai kiem tra quyen truy cap tai moi API. Cu dan chi duoc xem du lieu ho gia dinh theo quan he `residencies` dang hieu luc.
 
@@ -103,50 +103,50 @@ JWT chi chua dinh danh va vai tro can thiet; server van phai kiem tra quyen truy
 
 `fee_types` la danh muc khoan thu bat buoc; `fee_rates` luu lich su don gia.
 
-| Bang | Cot chinh |
-|---|---|
-| `fee_types` | `id` PK, `code` UNIQUE, `name`, `description`, `active` |
+| Bang          | Cot chinh                                                                                                         |
+| ------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `fee_types` | `id` PK, `code` UNIQUE, `name`, `description`, `active`                                                 |
 | `fee_rates` | `id` PK, `fee_type_id` FK, `rate_per_m2 NUMERIC(14,2)`, `effective_from DATE`, `effective_to DATE NULL` |
 
 Khoang hieu luc cua cung mot `fee_type_id` khong duoc chong lan. Khi lap hoa don, chon don gia hieu luc tai ky thu va sao chep gia tri vao dong hoa don.
 
 ### `invoices` va `invoice_lines`
 
-| Bang | Cot chinh |
-|---|---|
-| `invoices` | `id` PK, `apartment_id` FK, `billing_year`, `billing_month`, `created_at`, UNIQUE(`apartment_id`, `billing_year`, `billing_month`) |
-| `invoice_lines` | `id` PK, `invoice_id` FK, `fee_type_id` FK, `fee_rate_id` FK, `area_snapshot`, `unit_price_snapshot`, `amount` |
+| Bang              | Cot chinh                                                                                                                                          |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `invoices`      | `id` PK, `apartment_id` FK, `billing_year`, `billing_month`, `created_at`, UNIQUE(`apartment_id`, `billing_year`, `billing_month`) |
+| `invoice_lines` | `id` PK, `invoice_id` FK, `fee_type_id` FK, `fee_rate_id` FK, `area_snapshot`, `unit_price_snapshot`, `amount`                       |
 
 Tong hoa don la tong `amount` cua cac dong. Cac gia tri snapshot khong cap nhat khi can ho doi dien tich hoac don gia thay doi. Trang thai `UNPAID`, `PARTIAL`, `PAID` duoc tinh tu cac phan bo thanh toan da xac nhan, khong can cot trang thai sua tay.
 
 ### `campaigns` va `contributions`
 
-| Bang | Cot chinh |
-|---|---|
-| `campaigns` | `id` PK, `name`, `description`, `start_date`, `end_date`, `suggested_amount`, `status` |
-| `contributions` | `id` PK, `campaign_id` FK, `apartment_id` FK, `amount`, `status`, `created_at` |
+| Bang              | Cot chinh                                                                                            |
+| ----------------- | ---------------------------------------------------------------------------------------------------- |
+| `campaigns`     | `id` PK, `name`, `description`, `start_date`, `end_date`, `suggested_amount`, `status` (`OPEN`, `CLOSED`, `CANCELLED`) |
+| `contributions` | `id` PK, `campaign_id` FK, `apartment_id` FK, `amount`, `status` (`PENDING`, `PARTIAL`, `PAID`, `CANCELLED`), `created_at` |
 
 `contributions` la khoan dong gop can thu/da cam ket cua mot can ho trong mot dot. Khoan dong gop phat sinh tai luc thu tien co the duoc tao va phan bo trong cung mot transaction.
 
 ### `payments` va `payment_allocations`
 
-| Bang | Cot chinh |
-|---|---|
-| `payments` | `id` PK, `receipt_number` UNIQUE, `apartment_id` FK, `payment_method`, `total_amount`, `paid_at`, `received_by_user_id` FK -> `app_users.id`, `status` |
-| `payment_allocations` | `id` PK, `payment_id` FK, `invoice_id` FK NULL, `contribution_id` FK NULL, `amount` |
+| Bang                    | Cot chinh                                                                                                                                                                |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `payments`            | `id` PK, `receipt_number` UNIQUE, `apartment_id` FK, `payment_method`, `total_amount`, `paid_at`, `received_by_user_id` FK -> `app_users.id`, `status` |
+| `payment_allocations` | `id` PK, `payment_id` FK, `invoice_id` FK NULL, `contribution_id` FK NULL, `amount`                                                                            |
 
 Moi allocation tham chieu **dung mot** trong `invoice_id` hoac `contribution_id` (CHECK XOR). Tong allocation phai bang `payments.total_amount`; tong tien da phan bo cho mot hoa don/khoan dong gop khong duoc vuot qua so tien phai thu. Cac dieu kien lien quan nhieu dong duoc kiem tra trong transaction service.
 
 ### `audit_logs`
 
-| Cot | Kieu / y nghia |
-|---|---|
-| `id` | BIGINT PK |
-| `actor_user_id` | FK -> `app_users.id`; NULL neu thao tac he thong |
-| `entity_type`, `entity_id` | Loai va ID doi tuong thay doi |
-| `action` | CREATE, UPDATE, DELETE, PAYMENT_CONFIRM, ... |
-| `old_values`, `new_values` | JSONB; cac truong truoc/sau |
-| `created_at` | TIMESTAMPTZ NOT NULL |
+| Cot                            | Kieu / y nghia                                     |
+| ------------------------------ | -------------------------------------------------- |
+| `id`                         | BIGINT PK                                          |
+| `actor_user_id`              | FK -> `app_users.id`; NULL neu thao tac he thong |
+| `entity_type`, `entity_id` | Loai va ID doi tuong thay doi                      |
+| `action`                     | CREATE, UPDATE, DELETE, PAYMENT_CONFIRM, ...       |
+| `old_values`, `new_values` | JSONB; cac truong truoc/sau                        |
+| `created_at`                 | TIMESTAMPTZ NOT NULL                               |
 
 Khong ghi mat khau, JWT hoac thong tin bi mat vao audit log. CCCD va du lieu nhay cam khac can duoc han che/che khi ghi log.
 

@@ -40,15 +40,19 @@ public class Apartment {
 
     @OneToMany(mappedBy = "apartment", fetch = FetchType.LAZY)
     @Builder.Default
-    private List<Resident> residents = new ArrayList<>();
+    private List<Residencies> residents = new ArrayList<>();
 
     @OneToMany(mappedBy = "apartment", fetch = FetchType.LAZY)
     @Builder.Default
     private List<ApartmentOwnership> ownershipHistory = new ArrayList<>();
 
+    @OneToMany(mappedBy = "apartment", fetch = FetchType.LAZY)
+    @Builder.Default
+    private List<Contribution> contributions = new ArrayList<>();
+
     @Transient
     public ApartmentStatus getStatus() {
-        return residents.stream().anyMatch(Resident::isCurrent)
+        return residents.stream().anyMatch(Residencies::isCurrent)
                 ? ApartmentStatus.OCCUPIED
                 : ApartmentStatus.EMPTY;
     }
