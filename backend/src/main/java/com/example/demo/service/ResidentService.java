@@ -115,11 +115,7 @@ public class ResidentService {
     }
 
     public ResidentResponseDTO getResidents(Long id) {
-        // Cư dân đã chuyển đi (xóa mềm) coi như không tồn tại, thống nhất với GET list/PATCH/DELETE
-        return residentRepository
-                .findByIdAndValidToIsNullAndResidenceStatusNot(id, ResidenceStatus.MOVED_OUT)
-                .map(this::mapToDTO)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy cư dân với ID: " + id));
+        return residentRepository.findById(id).map(this::mapToDTO).orElse(null);
     }
 
 
@@ -127,7 +123,7 @@ public class ResidentService {
     public ResidentResponseDTO patchResident(Long id, ResidentRequestDTO requestDTO) {
         Residencies resident = residentRepository
                 .findByIdAndValidToIsNullAndResidenceStatusNot(id, ResidenceStatus.MOVED_OUT)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy cư dân với ID: " + id));
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy cư dân với ID: " + id));
 
         if (requestDTO.getFullName() != null) {
             resident.getPerson().setFullName(requestDTO.getFullName().trim());
@@ -172,7 +168,7 @@ public class ResidentService {
     public void softDeleteResident(Long id) {
         Residencies resident = residentRepository
                 .findByIdAndValidToIsNullAndResidenceStatusNot(id, ResidenceStatus.MOVED_OUT)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy cư dân với ID: " + id));
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy cư dân với ID: " + id));
         resident.setResidenceStatus(ResidenceStatus.MOVED_OUT);
         resident.setValidTo(LocalDate.now());
         residentRepository.save(resident);

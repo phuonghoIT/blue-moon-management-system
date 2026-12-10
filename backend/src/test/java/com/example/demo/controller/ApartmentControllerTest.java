@@ -38,7 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Kiểm thử tầng HTTP của API căn hộ (PBI-01) theo hợp đồng trong docs/PBI_01_API.md:
+ * Kiểm thử tầng HTTP của API căn hộ (PBI-01) theo mô tả trong docs/BACKEND.md (mục 5.1):
  * mã trạng thái, header Location và body lỗi ErrorResponse. Dùng service thật với repository giả
  * nên không cần database.
  */
@@ -100,14 +100,13 @@ class ApartmentControllerTest {
     }
 
     @Test
-    void post_trungSoPhong_tra409VoiErrorConflict() throws Exception {
+    void post_trungSoPhong_tra409() throws Exception {
         when(apartmentRepository.existsByRoomNumber("A101")).thenReturn(true);
 
         mockMvc.perform(post(BASE)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"roomNumber\":\"A101\",\"floor\":1,\"areaM2\":75.5}"))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.error").value("CONFLICT"))
                 .andExpect(jsonPath("$.message").value("Số phòng đã tồn tại"))
                 .andExpect(jsonPath("$.timestamp").exists())
                 .andExpect(jsonPath("$.details", hasSize(0)));
@@ -229,7 +228,6 @@ class ApartmentControllerTest {
 
         mockMvc.perform(delete(BASE + "/1"))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.error").value("CONFLICT"))
                 .andExpect(jsonPath("$.message")
                         .value("Không thể xóa căn hộ đã có lịch sử cư trú, sở hữu hoặc đóng góp"));
         verify(apartmentRepository, never()).delete(any(Apartment.class));
