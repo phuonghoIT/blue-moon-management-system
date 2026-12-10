@@ -26,7 +26,7 @@ function getStorage() {
   return localStorage.getItem('accessToken') ? localStorage : sessionStorage
 }
 
-export default function ResidentPage({ onLogout }) {
+export default function ResidentPage({ onLogout, onNavigate }) {
   const storage = getStorage()
   const role = storage.getItem('role') || ''
   const username = storage.getItem('username') || ''
@@ -152,8 +152,8 @@ export default function ResidentPage({ onLogout }) {
       <aside className="resident-sidebar">
         <div className="resident-brand">BLUE MOON</div>
         <nav>
+          <button onClick={() => onNavigate?.('apartments')}>Căn hộ</button>
           <button className="resident-nav-active">Nhân khẩu</button>
-          <button disabled>Căn hộ</button>
           <button disabled>Khoản thu</button>
         </nav>
         <button className="resident-logout" type="button" onClick={handleLogout}>Đăng xuất</button>
