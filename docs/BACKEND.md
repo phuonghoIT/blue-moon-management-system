@@ -4,7 +4,7 @@
 
 Backend la ung dung REST API quan ly cu dan va can ho, duoc viet bang Java va Spring Boot. Ma nguon nam trong `backend/`; package goc la `com.example.demo`.
 
-Theo dac ta BlueMoon, backend can ho tro 5 nhom: quan ly can ho/cu dan (EP-01), danh muc khoan thu (EP-02), lap hoa don va thu phi (EP-03), tra cuu/bao cao (EP-04), tai khoan va bao mat (EP-05). Hien tai API moi tap trung vao cu dan; entity, DTO va repository cho can ho da co nhung chua co API quan ly can ho. Cac module khoan thu, hoa don, thanh toan, bao cao va tai khoan chua duoc trien khai. Cac yeu cau nay duoc liet ke rieng voi trang thai hien thuc o muc 9, khong dong nghia voi chuc nang da co trong backend.
+Theo dac ta BlueMoon, backend can ho tro 5 nhom: quan ly can ho/cu dan (EP-01), danh muc khoan thu (EP-02), lap hoa don va thu phi (EP-03), tra cuu/bao cao (EP-04), tai khoan va bao mat (EP-05). API quan ly can ho (`/api/apartments`, PBI-01) va quan ly cu dan (`/api/residents`) da co. Cac module khoan thu, hoa don, thanh toan, bao cao va tai khoan chua duoc trien khai. Cac yeu cau nay duoc liet ke rieng voi trang thai hien thuc o muc 9, khong dong nghia voi chuc nang da co trong backend.
 
 Thu muc frontend khong thuoc pham vi tai lieu nay.
 
@@ -60,11 +60,13 @@ Entity `Apartment` map toi bang `apartments`:
 | `id` | Khoa chinh tu tang |
 | `roomNumber` | So can ho, bat buoc va duy nhat, toi da 20 ky tu |
 | `floor` | Tang, bat buoc |
-| `area` | Dien tich, bat buoc |
+| `areaM2` | Dien tich m2, `NUMERIC(10,2)`, bat buoc, lon hon 0 |
 | `roomType` | Loai can ho, mac dinh `RESIDENTIAL` |
-| `status` | Trang thai, mac dinh `OCCUPIED` |
+| `status` | Khong luu thanh cot; `@Transient getStatus()` tra `OCCUPIED` neu co it nhat mot `Residencies` con hieu luc, nguoc lai `EMPTY` |
 | `createdAt` | Thoi diem tao, gan truoc khi insert |
-| `residents` | Danh sach cu dan, quan he mot-nhieu toi `Resident` |
+| `residents` | Lich su cu tru, quan he mot-nhieu toi `Residencies` |
+| `ownershipHistory` | Lich su so huu, quan he mot-nhieu toi `ApartmentOwnership` |
+| `contributions` | Cac khoan dong gop, quan he mot-nhieu toi `Contribution` |
 
 Enum:
 
@@ -100,9 +102,31 @@ Enum:
 
 Mot can ho co the co nhieu cu dan; moi cu dan co the thuoc mot can ho. Quan he danh sach cu dan trong `Apartment` co `CascadeType.ALL` va `FetchType.LAZY`.
 
-**Luu y theo dac ta:** US-01 yeu cau can ho moi co trang thai mac dinh `EMPTY`; entity hien mac dinh `OCCUPIED`. Day la chenh lech can duoc xu ly khi trien khai nghiep vu quan ly can ho.
-
 ## 5. REST API hien co
+
+### 5.1. Can ho (PBI-01)
+
+Base path: `/api/apartments`.
+
+| Method | Endpoint | Mo ta | Thanh cong |
+|---|---|---|---|
+| `GET` | `/api/apartments` | Lay danh sach can ho, sap theo `floor` roi `roomNumber` | `200 OK` |
+| `GET` | `/api/apartments/{id}` | Xem mot can ho | `200 OK` |
+| `POST` | `/api/apartments` | Tao can ho moi | `201 Created` + header `Location` |
+| `PUT` | `/api/apartments/{id}` | Thay the toan bo thong tin can ho | `200 OK` |
+| `DELETE` | `/api/apartments/{id}` | Xoa vat ly can ho | `204 No Content` |
+
+Chi tiet hanh vi:
+
+- `POST` va `PUT` yeu cau `roomNumber`, `floor`, `areaM2`; thieu tra `400`. `PUT` con bat buoc `roomType`.
+- `roomNumber` duoc trim khoang trang dau/cuoi truoc khi kiem tra va luu; dai hon 20 ky tu tra `400`; trung voi can ho khac tra `409`. Service luu bang `saveAndFlush` va doi `DataIntegrityViolationException` thanh `409`, nen hai request trung so phong gui dong thoi khong lam lot loi `500`.
+- `areaM2` phai lon hon 0, toi da 2 chu so thap phan va khong vuot `99999999.99` (gioi han cot `NUMERIC(10,2)`); sai tra `400`.
+- `POST` khong nhan `status`: can ho moi chua co cu tru nen luon la `EMPTY`. `roomType` khong truyen thi mac dinh `RESIDENTIAL`.
+- `DELETE` tra `409` neu can ho dang `OCCUPIED`, hoac da co lich su cu tru (ke ca `MOVED_OUT`), lich su so huu hay khoan dong gop: cac bang nay co `apartment_id NOT NULL` va lich su phai duoc giu lai. Neu bang khac con tham chieu luc flush, service cung tra `409` thay vi `500`.
+- `GET /api/apartments` nap kem danh sach cu tru trong cung mot query (`@EntityGraph` tren `findAll(Sort)` cua `ApartmentRepository`) de tinh `status` cho tung can ho ma khong bi loi N+1 query.
+- Khong tim thay can ho: `ResourceNotFoundException` -> `404`. Loi `400`/`409` dung `ResponseStatusException`. Ca hai deu duoc `GlobalExceptionHandler` chuyen thanh body `ErrorResponse` (`error`, `message`, `timestamp`, `details`), trong do `message` la thong bao tieng Viet.
+
+### 5.2. Cu dan
 
 Base path: `/api/residents`
 
@@ -171,7 +195,7 @@ Ten enum trong JSON phai khop voi ten enum trong Java, vi du `FEMALE`, `PERMANEN
 - `ResidentResponseDTO`: du lieu cu dan tra ve, bao gom `apartmentId` thay vi serialize toan bo entity can ho.
 - `ApartmentRequestDTO` va `ApartmentResponseDTO`: DTO can ho da duoc khai bao, chua duoc su dung boi API.
 - `ResidentRepository`: cac truy van Spring Data JPA tim cu dan theo can ho, CCCD va trang thai cu tru.
-- `ApartmentRepository`: CRUD co ban, tim theo so can ho va kiem tra so can ho da ton tai.
+- `ApartmentRepository`: CRUD co ban, tim theo so can ho, kiem tra so can ho da ton tai (`existsByRoomNumber`, `existsByRoomNumberAndIdNot` khi sua) va `findAll(Sort)` nap kem cu tru.
 
 ## 7. Cau hinh va chay local
 
@@ -206,7 +230,13 @@ Backend mac dinh chay tai `http://localhost:8080`.
 ./mvnw -f backend/pom.xml test
 ```
 
-Test hien co la `DemoApplicationTests.contextLoads`, kiem tra Spring context co the khoi dong. Chua thay test rieng cho controller, service, repository hoac logic nghiep vu.
+Test hien co:
+
+- `DemoApplicationTests.contextLoads`: kiem tra Spring context co the khoi dong (can PostgreSQL dang chay).
+- `service/ApartmentServiceTest`: unit test nghiep vu can ho (Mockito, khong can database), chia thanh cac class `@Nested`.
+- `controller/ApartmentControllerTest`: test tang HTTP cua API can ho (status code, header `Location`, body `ErrorResponse`) bang MockMvc standalone, khong can database.
+
+Luu y: loc test bang `-Dtest=...` se khong chay cac test trong class `@Nested` (bao `Tests run: 0` cho `ApartmentServiceTest`), nen hay chay ca bo test bang lenh tren.
 
 ## 8. Cau hinh hien tai va luu y
 
@@ -225,7 +255,7 @@ Thong tin ket noi va secrets nen duoc quan ly qua environment variables hoac sec
 
 ## 9. Cac diem chua hoan thien
 
-- **EP-01 - Can ho va cu dan:** Chua co API CRUD can ho, mac du entity, DTO va repository can ho da co. US-01 yeu cau dien tich lon hon 0 va trang thai mac dinh `EMPTY`; hien chua co validation dien tich va entity mac dinh `OCCUPIED`. Khi them/sua cu dan, service chua tu dong cap nhat trang thai can ho theo tinh trang co nguoi o.
+- **EP-01 - Can ho va cu dan:** API CRUD can ho (PBI-01) da co. Trang thai can ho duoc suy ra tu cu tru con hieu luc nen tu cap nhat khi them/sua cu dan.
 - **EP-02 - Danh muc khoan thu:** Chua co entity/API cau hinh phi dich vu, phi quan ly theo m2 hoac quan ly dot dong gop tu nguyen.
 - **EP-03 - Lap hoa don va thu phi:** Chua co lap bang ke dinh ky, ghi nhan thanh toan, cap nhat cong no hoac xuat/in bien lai.
 - **EP-04 - Tra cuu va bao cao:** Chua co API tra cuu lich su phi, danh sach ho no, thong ke thu chi hay ket xuat Excel/PDF.
@@ -237,12 +267,14 @@ Thong tin ket noi va secrets nen duoc quan ly qua environment variables hoac sec
 - Chua thay `@ControllerAdvice` de chuan hoa response loi.
 - Xu ly truong hop khong tim thay cu dan chua thong nhat giua `PATCH` va `DELETE`.
 - Chua co migration schema hoac cau hinh profiles rieng cho local/test/production.
-- Test hien tai chi kiem tra context khoi dong.
+- Test: moi co test cho module can ho (`ApartmentServiceTest`, `ApartmentControllerTest`) va test context; chua co test cho cac module khac.
 
 ## 10. Vi tri file quan trong
 
 - `backend/pom.xml`: dependencies, Java version va cau hinh Maven.
 - `backend/src/main/resources/application.properties`: cau hinh ung dung va datasource.
+- `backend/src/main/java/com/example/demo/controller/ApartmentController.java`: REST endpoints can ho.
+- `backend/src/main/java/com/example/demo/service/ApartmentService.java`: validate, kiem tra trung `roomNumber`, chan xoa can ho co cu dan/lich su va map DTO.
 - `backend/src/main/java/com/example/demo/controller/ResidentController.java`: REST endpoints cu dan.
 - `backend/src/main/java/com/example/demo/service/ResidentService.java`: logic truy van, `PATCH`, xoa mem va map DTO.
 - `backend/src/main/java/com/example/demo/entity/`: entity va enum.
@@ -250,3 +282,4 @@ Thong tin ket noi va secrets nen duoc quan ly qua environment variables hoac sec
 - `backend/src/main/java/com/example/demo/repository/`: repository JPA.
 - `backend/src/main/java/com/example/demo/config/CorsConfig.java`: cau hinh CORS.
 - `backend/src/test/java/com/example/demo/DemoApplicationTests.java`: test context Spring.
+- `backend/src/test/java/com/example/demo/service/ApartmentServiceTest.java`, `controller/ApartmentControllerTest.java`: test module can ho.
