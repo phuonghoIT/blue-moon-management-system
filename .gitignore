@@ -33,4 +33,5 @@ build/
 .vscode/
 
 ### doc ###
+docs/PBI_01_API.md
 
