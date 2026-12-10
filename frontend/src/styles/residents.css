@@ -1,0 +1,46 @@
+.resident-layout { min-height: 100vh; display: grid; grid-template-columns: 230px minmax(0, 1fr); background: #f4f7f5; color: #1c2a25; }
+.resident-sidebar { min-height: 100vh; display: flex; flex-direction: column; padding: 28px 18px; background: #17372f; color: white; }
+.resident-brand { margin: 4px 10px 38px; font-weight: 900; letter-spacing: .14em; }
+.resident-sidebar nav { display: grid; gap: 8px; }
+.resident-sidebar nav button, .resident-logout { min-height: 44px; border: 0; border-radius: 8px; background: transparent; color: rgba(255,255,255,.72); text-align: left; padding: 0 12px; }
+.resident-sidebar nav button:disabled { opacity: .45; cursor: not-allowed; }
+.resident-sidebar nav .resident-nav-active { background: rgba(255,255,255,.12); color: white; font-weight: 800; }
+.resident-logout { margin-top: auto; border: 1px solid rgba(255,255,255,.18); text-align: center; }
+.resident-content { min-width: 0; padding: 36px 42px 60px; }
+.resident-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+.resident-header p { color: #718079; font-size: 12px; font-weight: 800; letter-spacing: .16em; }
+.resident-header h1 { margin: 4px 0 0; color: #17372f; font-size: 38px; }
+.resident-account { border: 1px solid #dde6e1; border-radius: 999px; background: white; padding: 9px 12px; color: #5d6e67; font-size: 13px; }
+.resident-toolbar { display: grid; grid-template-columns: minmax(220px, 1fr) 180px auto; gap: 12px; margin-bottom: 16px; }
+.resident-toolbar input, .resident-toolbar select, .resident-form-grid input, .resident-form-grid select { height: 44px; width: 100%; border: 1px solid #dbe4df; border-radius: 8px; background: white; color: #1c2a25; padding: 0 12px; }
+.resident-add, .resident-save { border: 0; border-radius: 8px; background: #17372f; color: white; font-weight: 800; }
+.resident-add { padding: 0 18px; }
+.resident-message { margin: 12px 0; border-radius: 8px; padding: 10px 12px; background: #edf4ef; color: #416454; }
+.resident-message.error { background: #fdeeee; color: #9c3f3f; }
+.resident-table-wrap { overflow-x: auto; border: 1px solid #e1e8e4; border-radius: 12px; background: white; }
+.resident-empty { padding: 40px; text-align: center; color: #7b8882; }
+.resident-table { width: 100%; border-collapse: collapse; text-align: left; }
+.resident-table th { height: 46px; background: #f8faf9; color: #718079; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+.resident-table th, .resident-table td { padding: 12px 14px; border-bottom: 1px solid #edf1ef; }
+.resident-table td { font-size: 14px; }
+.resident-table tbody tr:last-child td { border-bottom: 0; }
+.resident-head { display: inline-block; margin-left: 8px; border-radius: 999px; background: #edf4ef; color: #557763; padding: 3px 7px; font-size: 10px; }
+.resident-status { border-radius: 999px; background: #edf4ef; color: #557763; padding: 5px 8px; font-size: 11px; }
+.resident-edit, .resident-delete { border: 0; background: transparent; font-weight: 800; }
+.resident-edit { color: #557763; }
+.resident-delete { color: #b85a54; margin-left: 8px; }
+.resident-modal-backdrop { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; background: rgba(11,31,25,.42); padding: 20px; }
+.resident-modal { width: min(680px, 100%); border-radius: 14px; background: white; padding: 22px; box-shadow: 0 24px 60px rgba(20,45,36,.25); }
+.resident-modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.resident-modal-header h2 { margin: 0; color: #17372f; }
+.resident-modal-header button { border: 0; background: transparent; color: #6f7d77; font-size: 26px; }
+.resident-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.resident-form-grid label { display: grid; gap: 7px; color: #405148; font-size: 13px; font-weight: 800; }
+.resident-check { grid-column: 1 / -1; display: flex !important; flex-direction: row; align-items: center; }
+.resident-check input { width: 16px; height: 16px; }
+.resident-modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.resident-cancel, .resident-save { height: 44px; border-radius: 8px; padding: 0 16px; }
+.resident-cancel { border: 1px solid #dbe4df; background: white; color: #55665f; }
+.resident-save { min-width: 120px; }
+@media (max-width: 900px) { .resident-layout { grid-template-columns: 1fr; } .resident-sidebar { min-height: auto; } .resident-sidebar nav { grid-template-columns: repeat(3, 1fr); } .resident-logout { margin-top: 18px; } .resident-toolbar { grid-template-columns: 1fr 150px; } .resident-add { grid-column: 1 / -1; height: 44px; } }
+@media (max-width: 620px) { .resident-content { padding: 24px 16px; } .resident-header { align-items: flex-start; } .resident-account { display: none; } .resident-toolbar, .resident-form-grid { grid-template-columns: 1fr; } .resident-add { grid-column: auto; } .resident-sidebar nav { grid-template-columns: 1fr; } }
