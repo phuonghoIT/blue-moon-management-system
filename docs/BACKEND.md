@@ -1,10 +1,26 @@
 # Backend - Blue Moon Management System
 
+## 0. Trang thai doi chieu source (cap nhat 2026-12-10)
+
+Tai lieu duoc doi chieu truc tiep voi ma nguon hien tai trong `backend/src/main/java` va `backend/pom.xml`:
+
+| Nhom chuc nang | Trang thai |
+|---|---|
+| Căn hộ | Da co CRUD REST `/api/apartments` |
+| Cư dân/cư trú | Da co tạo, danh sách, xem, PATCH và xóa mềm `/api/residents` |
+| Cấu hình phí | Da co current, history, create/cap nhat `/api/fee-configs` |
+| Chiến dịch | Da co tạo, danh sách, xem và đổi trạng thái `/api/campaigns` |
+| Đóng góp | Da co tạo, danh sách, xem và đổi trạng thái `/api/contributions` |
+| Đăng nhập JWT | Da co `/api/auth/login` va Bearer filter |
+| Hóa đơn/thanh toán/biên lai | Chưa triển khai endpoint hoặc entity nghiệp vụ |
+| Tạo tài khoản/đổi mật khẩu | Đã có manager-provisioned account và đổi mật khẩu cá nhân |
+| Phân quyền theo URL/vai trò | Đã bật xác thực mặc định và role checks cho API hiện có; resident data có endpoint riêng |
+
 ## 1. Tong quan
 
 Backend la ung dung REST API quan ly cu dan va can ho, duoc viet bang Java va Spring Boot. Ma nguon nam trong `backend/`; package goc la `com.example.demo`.
 
-Theo dac ta BlueMoon, backend can ho tro 5 nhom: quan ly can ho/cu dan (EP-01), danh muc khoan thu (EP-02), lap hoa don va thu phi (EP-03), tra cuu/bao cao (EP-04), tai khoan va bao mat (EP-05). Hien tai backend co API cho cu dan, cau hinh phi bat buoc, dot dong gop, khoan dong gop va dang nhap. Mo hinh tai khoan, BCrypt, phat hanh/xac minh JWT va mot so rang buoc role da co; chua co API doi mat khau, tao tai khoan hay quan ly tai khoan. Hoa don, thanh toan, bao cao va API CRUD can ho chua duoc trien khai. Trang thai cu the duoc cap nhat tai muc 9.
+Theo source hiện tại, backend đã có REST API quản lý căn hộ, cư dân/cư trú, cấu hình phí, chiến dịch/đóng góp và xác thực tài khoản. Login JWT, account provisioning do manager kiểm soát, đổi mật khẩu BCrypt, role authorization và giới hạn dữ liệu cư dân theo account đã được triển khai. Hóa đơn, thanh toán, công nợ, báo cáo/export chưa có trong source; chưa có authorization cho các module đó.
 
 Thu muc frontend khong thuoc pham vi tai lieu nay.
 
@@ -118,7 +134,7 @@ Entity `User` map toi `app_users`, gom `username` unique, `passwordHash`, lien k
 
 Mot can ho co nhieu dong cu tru va lich su so huu. Trang thai can ho (`OCCUPIED`/`EMPTY`) la gia tri `@Transient`, duoc tinh tu cac dong cu tru hien hanh; khong duoc luu thanh cot trong bang `apartments`.
 
-`Apartment.areaM2` la `BigDecimal`, bat buoc va duoc map toi cot `area_m2`. API CRUD can ho chua duoc trien khai.
+`Apartment.areaM2` la `BigDecimal`, bat buoc va duoc map toi cot `area_m2`. API CRUD can ho đã được triển khai trong `ApartmentController`.
 
 ## 5. REST API hien co
 
@@ -156,6 +172,7 @@ Base path: `/api/residents`
 | `GET`    | `/api/residents/{id}`             | Tim cu dan theo ID                           |
 | `PATCH`  | `/api/residents/{id}`             | Cap nhat mot phan thong tin cu dan           |
 | `DELETE` | `/api/residents/{id}`             | Xoa mem cu dan bang trang thai `MOVED_OUT` |
+| `GET`    | `/api/residents/me`               | Cư dân xem hồ sơ cư trú hiện tại của mình     |
 
 ### Chi tiet hanh vi
 
@@ -235,30 +252,56 @@ Base path: `/api/contributions`
 | --------- | ------------------------------------------------------- | ----------------------------------------------------------------- |
 | `POST`  | `/api/contributions`                                  | Tao khoan dong gop cho campaign va apartment, tra `201 Created` |
 | `GET`   | `/api/contributions?campaignId={id}&apartmentId={id}` | Liet ke va loc khoan dong gop                                     |
+| `GET`   | `/api/contributions/mine`                         | Cư dân xem đóng góp thuộc căn hộ của mình                         |
 | `GET`   | `/api/contributions/{id}`                             | Lay chi tiet khoan dong gop                                       |
 | `PATCH` | `/api/contributions/{id}/status`                      | Cap nhat trang thai                                               |
 
-Ca hai API campaign va contribution chua co annotation role tai controller; theo `SecurityConfig` hien tai, cac endpoint nay duoc phep truy cap cong khai.
+Các endpoint campaign yêu cầu đăng nhập; tạo/cập nhật campaign giới hạn `MANAGER` hoặc `ACCOUNTANT`. API contributions tổng quát giới hạn `MANAGER`, `ACCOUNTANT`, `CASHIER`; cư dân chỉ dùng `/api/contributions/mine` để xem khoản đóng góp thuộc căn hộ đang cư trú.
 
-### Dang nhap va JWT (PBI-09/10, chua hoan tat)
+### Dang nhap va JWT (PBI-09/10)
 
 Base path: `/api/auth`
 
 | Method | Endpoint | Mo ta |
 |---|---|---|
 | `POST` | `/api/auth/login` | Dang nhap bang username/password, tra access token va thong tin user |
+| `POST` | `/api/auth/accounts` | Tạo tài khoản; chỉ `MANAGER`, role `RESIDENT` phải gắn `personId` |
+| `POST` | `/api/auth/change-password` | Người dùng đã đăng nhập đổi mật khẩu của chính mình |
 
-Request gom `username` va `password`; response gom `accessToken`, `tokenType`, `expiresInSeconds`, `userId`, `username`, `role`. `UserService.login` tu choi tai khoan khong ton tai, inactive hoac password sai bang `401 Unauthorized`; input rong bi validation tu choi bang `400 Bad Request`. API login la public theo muc dich; cac endpoint khac phai co quy tac phan quyen rieng.
+Login nhận `username` và `password`; response gồm `accessToken`, `tokenType`, `expiresInSeconds`, `userId`, `username`, `role`. Tài khoản không tồn tại, inactive hoặc sai password nhận `401`; input không hợp lệ nhận `400`. Password được lưu bằng BCrypt.
 
-Chua co API tao tai khoan hay doi mat khau. Tai khoan can duoc provision bang quy trinh khac truoc khi co the dang nhap.
+Tạo account nhận `username`, `password`, `role`, và `personId` tùy chọn. Self-registration không được mở. Tài khoản `MANAGER` đầu tiên phải được provision qua quy trình quản trị database đáng tin cậy; sau đó manager mới có thể tạo các account khác. Không đưa mật khẩu mặc định vào source hoặc tài liệu.
 
-`JwtAuthenticationFilter` doc `Authorization: Bearer <token>`, xac minh chu ky va han token, roi gan authority `ROLE_<role>` vao Spring Security context. Cac annotation `@PreAuthorize` hien co tren fee config: GET yeu cau da xac thuc, POST yeu cau `ACCOUNTANT`. Cac controller residents, campaigns va contributions chua co annotation phan quyen.
+Đổi mật khẩu yêu cầu `currentPassword` và `newPassword` tối thiểu 8 ký tự; backend xác minh mật khẩu hiện tại, từ chối mật khẩu mới trùng mật khẩu cũ và lưu BCrypt hash. Token access hiện tại chưa bị revoke sau khi đổi mật khẩu, nên vẫn dùng được đến lúc hết hạn.
+
+`JwtAuthenticationFilter` xác minh chữ ký/hạn JWT, tải account theo username từ DB, từ chối account inactive hoặc role trong token không còn khớp role hiện tại; sau đó gán authority `ROLE_<role>`. Vì filter đọc DB mỗi request, thay đổi role/active có hiệu lực với request tiếp theo. Filter bỏ qua token cho login và CORS preflight để token cũ/hết hạn không chặn đăng nhập lại.
+
+### Ma trận quyền hiện hành
+
+| Chức năng | MANAGER | ACCOUNTANT | CASHIER | RESIDENT |
+|---|---|---|---|---|
+| Login | Có | Có | Có | Có |
+| Tạo account | Có | Không | Không | Không |
+| Đổi mật khẩu của mình | Có | Có | Có | Có |
+| Đọc danh sách/chi tiết căn hộ | Có | Có | Có | Không |
+| Tạo/sửa/xóa căn hộ | Có | Không | Không | Không |
+| Đọc danh sách/chi tiết cư dân | Có | Có | Có | Không |
+| Tạo/sửa/xóa cư trú | Có | Không | Không | Không |
+| Đọc cư trú của chính mình | Không áp dụng | Không áp dụng | Không áp dụng | Có, qua `/api/residents/me` |
+| Đọc campaign | Có | Có | Có | Có |
+| Tạo/đổi trạng thái campaign | Có | Có | Không | Không |
+| Quản lý contributions | Có | Có | Có | Không |
+| Đọc contributions thuộc hộ mình | Không áp dụng | Không áp dụng | Không áp dụng | Có, qua `/api/contributions/mine` |
+| Đọc fee config | Người dùng đã xác thực | Người dùng đã xác thực | Người dùng đã xác thực | Người dùng đã xác thực |
+| Tạo fee config | Không | Có | Không | Không |
+
+`SecurityConfig` chỉ để public `POST /api/auth/login` và CORS preflight `OPTIONS`; tất cả request khác cần Bearer JWT. Các endpoint có `@PreAuthorize` áp role cụ thể như bảng trên. Dữ liệu cư dân không thể tra cứu bằng cách gửi `apartmentId` tùy ý với role `RESIDENT`; service lấy person/apartment từ account hiện tại.
 
 ## 6. DTO va repository
 
 - `ResidentRequestDTO`: cac truong dau vao cho cu dan, gom ca `apartmentId` va `nationalId`; viec khai bao trong DTO khong co nghia la tat ca deu duoc `PATCH` ho tro.
 - `ResidentResponseDTO`: du lieu cu dan tra ve, bao gom `apartmentId` thay vi serialize toan bo entity can ho.
-- `ApartmentRequestDTO` va `ApartmentResponseDTO`: DTO can ho da duoc khai bao, chua duoc su dung boi API.
+- `ApartmentRequestDTO` va `ApartmentResponseDTO`: DTO can ho được controller và service map qua các endpoint `/api/apartments`.
 - `ResidentRepository`: cac truy van Spring Data JPA tim cu dan theo can ho, CCCD va trang thai cu tru.
 - `ApartmentRepository`: CRUD co ban, tim theo so can ho va kiem tra so can ho da ton tai.
 - `FeeRateRepository`, `FeeTypeRepository`: truy van don gia theo loai phi va ngay hieu luc.
@@ -321,24 +364,24 @@ Trong `application.properties`:
 
 `CorsConfig` dang ap dung cho tat ca path, cho phep moi origin pattern, cac HTTP method pho bien va moi header; dong thoi cho phep credentials. Can gioi han origin truoc khi dua vao moi truong production.
 
-Spring Security dang stateless va `SecurityConfig` cho phep request di qua o lop URL; quyen duoc ap dung tai endpoint co `@PreAuthorize`. Vi vay cac endpoint chua co annotation van cong khai. `POST /api/auth/login` da phat hanh JWT; chua co luong cap tai khoan, doi mat khau, thu hoi token hoac gioi han cu dan chi xem ho gia dinh cua minh. Can hoan thien cac phan nay truoc khi xem la phan quyen day du.
+Spring Security stateless, mặc định yêu cầu xác thực và chỉ cho login/preflight public. Method authorization giới hạn vai trò trên các endpoint nghiệp vụ. Cư dân chỉ đọc hồ sơ cư trú và contributions thuộc các residency hiện hành gắn với `User.person`; chưa có API hóa đơn/thanh toán để áp dụng quyền dữ liệu cho các phần đó.
 
 Thong tin ket noi va secrets nen duoc quan ly qua environment variables hoac secret store theo tung moi truong; khong nen dung credentials mac dinh trong Compose cho production.
 
 ## 9. Cac diem chua hoan thien
 
-- **EP-01 - Can ho va cu dan:** Chua co API CRUD can ho, mac du entity, DTO va repository can ho da co. `areaM2` bat buoc nhung chua co validation nghiep vu > 0 trong entity/service. Trang thai hien duoc tinh tu cac `Residencies` dang hieu luc, khong luu thanh cot; US-01 yeu cau them moi can ho co trang thai `EMPTY`.
+- **EP-01 - Căn hộ và cư dân:** CRUD căn hộ đã có tại `/api/apartments`; service kiểm tra số phòng, diện tích, trùng mã và ràng buộc khóa ngoại khi xóa. Resident API đã có tạo/xem/PATCH/xóa mềm, nhưng chưa chuẩn hóa exception cho PATCH/DELETE khi không tìm thấy cư trú và chưa có audit thay đổi cư trú.
 - **EP-02 - Danh muc khoan thu:** Da co entity/repository/API cau hinh phi dich vu va phi quan ly theo m2, lich su don gia va audit log (PBI-03). Da co API campaign/contribution (PBI-04); chua co luong thanh toan thuc te cho cac khoan nay.
 - **EP-03 - Lap hoa don va thu phi:** Chua co lap bang ke dinh ky, ghi nhan thanh toan, cap nhat cong no hoac xuat/in bien lai.
 - **EP-04 - Tra cuu va bao cao:** Chua co API tra cuu lich su phi, danh sach ho no, thong ke thu chi hay ket xuat Excel/PDF.
-- **EP-05 - Tai khoan:** Da co `POST /api/auth/login`, BCrypt va JWT; chua co tao tai khoan, doi mat khau, refresh/revoke token hoac quan ly tai khoan.
-- **NFR-01 - Bao mat:** BCrypt, tao/xac minh JWT va method security da duoc cau hinh. Hien chi fee config duoc gioi han role; cac endpoint khac van cong khai do `anyRequest().permitAll()` va chua co `@PreAuthorize`. Chua gioi han du lieu cu dan theo ho gia dinh.
+- **EP-05 - Tài khoản:** Đã có login, manager-provisioned account creation, đổi mật khẩu BCrypt, JWT và role checks. Chưa có refresh token hoặc revoke access token tức thời.
+- **NFR-01 - Bảo mật:** URL mặc định yêu cầu xác thực; controller dùng role checks. Cư dân chỉ truy cập dữ liệu của mình qua endpoint `/me` và `/mine`. Chưa có authorization cho invoice/payment vì các module này chưa triển khai.
 - **NFR-02 - Hieu nang:** Chua co kiem thu/xac nhan muc tieu tim kiem va nap bang ke duoi 3 giay voi 10.000 ban ghi.
 - **NFR-03 - Audit Trail:** Da co `AuditLog` va ghi nhat ky thay doi cau hinh phi; chua co audit trail day du cho cu tru, tai khoan, hoa don va thanh toan. Endpoint fee config hien gui actor mac dinh `system`, chua gan danh tinh user that vao log.
 - **NFR-04 - Kha nang su dung:** Giao dien 100% tieng Viet va muc tieu xac nhan thu tien trong toi da 4 thao tac thuoc pham vi frontend; backend chua co luong thanh toan de xac nhan tieu chi nay.
-- Da co `GlobalExceptionHandler` cho validation, JSON khong hop le, fee config va `ResourceNotFoundException`; loi 401/403 chua duoc chuan hoa vao `ErrorResponse`. `PATCH`/`DELETE` cu dan nem `RuntimeException` khi khong tim thay cu tru, nen chua tra 404 nhat quan.
+- Da co `GlobalExceptionHandler` cho validation, JSON khong hop le, fee config va `ResourceNotFoundException`; 401/403 security responses là JSON nhưng chưa đồng nhất hoàn toàn với `ErrorResponse`. `PATCH`/`DELETE` cư dân vẫn ném `RuntimeException` khi không tìm thấy cư trú, nên chưa trả 404 nhất quán.
 - Chua co migration schema hoac cau hinh profiles rieng cho local/test/production; `ddl-auto=update` khong nen dung production.
-- Test hien tai chi kiem tra context khoi dong; chua co test nghiep vu/controller cho cac module moi.
+- Test hiện có gồm context load, controller test căn hộ (11 ca), unit tests `UserService` (5 ca), method-security tests xác nhận resident bị từ chối ở endpoint staff-only (2 ca), và JWT filter tests cho login/preflight (2 ca). Các module cư dân, phí, campaign/contribution vẫn chưa có test nghiệp vụ đầy đủ.
 
 ## 10. Vi tri file quan trong
 

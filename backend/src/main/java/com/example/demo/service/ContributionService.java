@@ -10,6 +10,8 @@ import com.example.demo.entity.ContributionStatus;
 import com.example.demo.repository.ApartmentRepository;
 import com.example.demo.repository.CampaignRepository;
 import com.example.demo.repository.ContributionRepository;
+import com.example.demo.repository.ResidentRepository;
+import com.example.demo.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -26,6 +28,8 @@ public class ContributionService {
     private final ContributionRepository contributionRepository;
     private final CampaignRepository campaignRepository;
     private final ApartmentRepository apartmentRepository;
+    private final ResidentRepository residentRepository;
+    private final UserRepository userRepository;
 
     @Transactional
     public ContributionResponseDTO createContribution(ContributionRequestDTO request) {
@@ -72,6 +76,31 @@ public class ContributionService {
         }
         return contributions.stream().map(this::toResponseDTO).toList();
     }
+
+        @Transactional(readOnly = true)
+        public List<ContributionResponseDTO> getMyContributions(String username) {
+        var user = userRepository.findByUsername(username)
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.UNAUTHORIZED, "Tài khoản không hợp lệ"));
+        if (user.getPerson() == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                "Tài khoản chưa được liên kết với hồ sơ cư dân");
+        }
+        List<Long> apartmentIds = residentRepository
+            .findByPerson_IdAndValidToIsNullAndResidenceStatusNot(
+                user.getPerson().getId(), com.example.demo.entity.ResidenceStatus.MOVED_OUT)
+            .stream()
+            .map(residency -> residency.getApartment().getId())
+            .distinct()
+            .toList();
+        if (apartmentIds.isEmpty()) {
+            return List.of();
+        }
+        return contributionRepository.findByApartment_IdInOrderByCreatedAtDesc(apartmentIds)
+            .stream()
+            .map(this::toResponseDTO)
+            .toList();
+        }
 
     @Transactional(readOnly = true)
     public ContributionResponseDTO getContribution(Long id) {

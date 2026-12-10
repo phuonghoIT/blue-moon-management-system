@@ -2,7 +2,6 @@ package com.example.demo.exception;
 
 import com.example.demo.dto.ErrorResponse;
 import com.example.demo.dto.FieldErrorDetail;
-import com.example.demo.exception.ResourceNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -61,7 +60,13 @@ public class GlobalExceptionHandler {
         if (status == null) {
             status = HttpStatus.INTERNAL_SERVER_ERROR;
         }
-        String error = status == HttpStatus.UNAUTHORIZED ? "UNAUTHORIZED" : "BAD_REQUEST";
+        String error = switch (status) {
+            case UNAUTHORIZED -> "UNAUTHORIZED";
+            case FORBIDDEN -> "FORBIDDEN";
+            case NOT_FOUND -> "NOT_FOUND";
+            case CONFLICT -> "CONFLICT";
+            default -> "BAD_REQUEST";
+        };
         String message = ex.getReason() != null ? ex.getReason() : "Yêu cầu không hợp lệ";
         return buildError(error, message, status, List.of());
     }

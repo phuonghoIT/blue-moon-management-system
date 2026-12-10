@@ -10,6 +10,7 @@ import com.example.demo.exception.ResourceNotFoundException;
 import com.example.demo.repository.ApartmentRepository;
 import com.example.demo.repository.PeopleRepository;
 import com.example.demo.repository.ResidentRepository;
+import com.example.demo.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,7 @@ public class ResidentService {
     private final ResidentRepository residentRepository;
     private final ApartmentRepository apartmentRepository;
     private final PeopleRepository peopleRepository;
+    private final UserRepository userRepository;
 
     @Transactional
     public ResidentResponseDTO createResident(ResidentRequestDTO requestDTO) {
@@ -113,6 +115,22 @@ public class ResidentService {
                 .map(this::mapToDTO)
                 .collect(Collectors.toList());
     }
+
+            @Transactional(readOnly = true)
+            public List<ResidentResponseDTO> getMyCurrentResidencies(String username) {
+            var user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED, "Tài khoản không hợp lệ"));
+            if (user.getPerson() == null) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                    "Tài khoản chưa được liên kết với hồ sơ cư dân");
+            }
+            return residentRepository.findByPerson_IdAndValidToIsNullAndResidenceStatusNot(
+                    user.getPerson().getId(), ResidenceStatus.MOVED_OUT)
+                .stream()
+                .map(this::mapToDTO)
+                .toList();
+            }
 
     public ResidentResponseDTO getResidents(Long id) {
         return residentRepository.findById(id).map(this::mapToDTO).orElse(null);

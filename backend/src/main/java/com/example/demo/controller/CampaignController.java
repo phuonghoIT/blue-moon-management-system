@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -29,6 +30,7 @@ public class CampaignController {
 
     private final CampaignService campaignService;
     @PostMapping
+    @PreAuthorize("hasAnyRole('MANAGER', 'ACCOUNTANT')")
     public ResponseEntity<CampaignResponseDTO> createCampaign(
             @Valid @RequestBody CampaignRequestDTO request) {
         CampaignResponseDTO result = campaignService.createCampaign(request);
@@ -48,6 +50,7 @@ public class CampaignController {
     }
 
     @PatchMapping("/{id}/status")
+    @PreAuthorize("hasAnyRole('MANAGER', 'ACCOUNTANT')")
     public ResponseEntity<CampaignResponseDTO> updateCampaignStatus(
             @PathVariable Long id,
             @Valid @RequestBody CampaignStatusRequestDTO request) {
