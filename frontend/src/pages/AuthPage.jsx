@@ -11,7 +11,7 @@ function BuildingIcon() {
   )
 }
 
-export default function AuthPage() {
+export default function AuthPage({ onLogin }) {
   const [mode, setMode] = useState('login')
   const [form, setForm] = useState({ username: '', password: '' })
   const [passwordForm, setPasswordForm] = useState({
@@ -89,6 +89,7 @@ export default function AuthPage() {
         setAccount({ username: data.username, role: data.role })
         setForm({ username: form.username, password: '' })
         setMessage({ type: 'success', text: 'Đăng nhập thành công.' })
+        onLogin?.()
       }
     } catch (error) {
       const text = error.response?.data?.message
