@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import AuthInput from '../components/AuthInput.jsx'
-import { login, register } from '../api/authApi.js'
+import { changePassword, login, logout } from '../api/authApi.js'
 import '../styles/auth.css'
 
 function BuildingIcon() {
@@ -13,23 +13,26 @@ function BuildingIcon() {
 
 export default function AuthPage() {
   const [mode, setMode] = useState('login')
-  const [form, setForm] = useState({
-    name: '',
-    email: '',
-    password: '',
+  const [form, setForm] = useState({ username: '', password: '' })
+  const [passwordForm, setPasswordForm] = useState({
+    currentPassword: '',
+    newPassword: '',
     confirmPassword: '',
   })
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState(null)
   const [loading, setLoading] = useState(false)
-
-  const isRegister = mode === 'register'
+  const [remember, setRemember] = useState(false)
+  const [account, setAccount] = useState(() => {
+    const storage = localStorage.getItem('accessToken') ? localStorage : sessionStorage
+    return storage.getItem('accessToken')
+      ? { username: storage.getItem('username'), role: storage.getItem('role') }
+      : null
+  })
 
   const updateForm = (event) => {
-    setForm((current) => ({
-      ...current,
-      [event.target.name]: event.target.value,
-    }))
+    const setter = mode === 'login' ? setForm : setPasswordForm
+    setter((current) => ({ ...current, [event.target.name]: event.target.value }))
     setErrors((current) => ({ ...current, [event.target.name]: '' }))
   }
 
@@ -41,18 +44,19 @@ export default function AuthPage() {
 
   const validate = () => {
     const nextErrors = {}
-
-    if (isRegister && form.name.trim().length < 2) {
-      nextErrors.name = 'Vui lòng nhập họ và tên.'
-    }
-    if (!/^\S+@\S+\.\S+$/.test(form.email)) { // mấy cấy !/^ nớ là định dạng input nhập vào nhá kiểu a ri [ký tự không khoảng trắng]@[ký tự không khoảng trắng].[ký tự không khoảng trắng]
-      nextErrors.email = 'Email không hợp lệ.'
-    }
-    if (form.password.length < 8) {
-      nextErrors.password = 'Mật khẩu phải có ít nhất 8 ký tự.'
-    }
-    if (isRegister && form.password !== form.confirmPassword) {
-      nextErrors.confirmPassword = 'Mật khẩu xác nhận không khớp.'
+    if (mode === 'login') {
+      if (!form.username.trim()) nextErrors.username = 'Vui lòng nhập tên đăng nhập.'
+      if (!form.password) nextErrors.password = 'Vui lòng nhập mật khẩu.'
+    } else {
+      if (!passwordForm.currentPassword) {
+        nextErrors.currentPassword = 'Vui lòng nhập mật khẩu hiện tại.'
+      }
+      if (passwordForm.newPassword.length < 8) {
+        nextErrors.newPassword = 'Mật khẩu mới phải có ít nhất 8 ký tự.'
+      }
+      if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+        nextErrors.confirmPassword = 'Mật khẩu xác nhận không khớp.'
+      }
     }
 
     setErrors(nextErrors)
@@ -67,20 +71,24 @@ export default function AuthPage() {
 
     setLoading(true)
     try {
-      if (isRegister) {
-        await register({
-          name: form.name,
-          email: form.email,
-          password: form.password,
+      if (mode === 'changePassword') {
+        await changePassword({
+          currentPassword: passwordForm.currentPassword,
+          newPassword: passwordForm.newPassword,
         })
-        setMessage({ type: 'success', text: 'Tạo tài khoản thành công. Vui lòng đăng nhập.' })
-        setMode('login')
+        setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' })
+        setMessage({ type: 'success', text: 'Đổi mật khẩu thành công.' })
       } else {
-        const data = await login({
-          email: form.email,
-          password: form.password,
-        })
-        setMessage({ type: 'success', text: data?.message || 'Đăng nhập thành công.' })
+        const data = await login(form)
+        const storage = remember ? localStorage : sessionStorage
+        const otherStorage = remember ? sessionStorage : localStorage
+        otherStorage.removeItem('accessToken')
+        storage.setItem('accessToken', data.accessToken)
+        storage.setItem('username', data.username)
+        storage.setItem('role', data.role)
+        setAccount({ username: data.username, role: data.role })
+        setForm({ username: form.username, password: '' })
+        setMessage({ type: 'success', text: 'Đăng nhập thành công.' })
       }
     } catch (error) {
       const text = error.response?.data?.message
@@ -106,100 +114,120 @@ export default function AuthPage() {
 
         <div className="auth-content">
           <div className="auth-heading">
-            <p className="auth-eyebrow">Chào mừng trở lại</p>
-            <h1>{isRegister ? 'Tạo tài khoản mới' : 'Đăng nhập hệ thống'}</h1>
-            <p>
-              {isRegister
-                ? 'Điền thông tin để bắt đầu sử dụng hệ thống quản lý chung cư.'
-                : 'Nhập tài khoản để quản lý căn hộ, cư dân và hóa đơn.'}
-            </p>
+            <p className="auth-eyebrow">{account ? 'Tài khoản Blue Moon' : 'Chào mừng trở lại'}</p>
+            <h1>{mode === 'changePassword' ? 'Đổi mật khẩu' : account ? 'Đã đăng nhập' : 'Đăng nhập hệ thống'}</h1>
+            <p>{account
+              ? `${account.username} · ${account.role}`
+              : 'Đăng nhập bằng tài khoản do quản trị viên cấp.'}</p>
           </div>
 
-          <form className="auth-form" onSubmit={handleSubmit} noValidate>
-            {isRegister && (
+          {!account ? (
+            <form className="auth-form" onSubmit={handleSubmit} noValidate>
               <AuthInput
-                label="Họ và tên"
-                name="name"
-                value={form.name}
+                label="Tên đăng nhập"
+                name="username"
+                value={form.username}
                 onChange={updateForm}
-                placeholder="Nguyễn Văn An"
-                autoComplete="name"
+                placeholder="Nhập tên đăng nhập"
+                autoComplete="username"
                 required
-                error={errors.name}
+                error={errors.username}
               />
-            )}
-
-            <AuthInput
-              label="Email"
-              name="email"
-              type="email"
-              value={form.email}
-              onChange={updateForm}
-              placeholder="name@bluemoon.vn"
-              autoComplete="email"
-              required
-              error={errors.email}
-            />
-
-            <AuthInput
-              label="Mật khẩu"
-              name="password"
-              type="password"
-              value={form.password}
-              onChange={updateForm}
-              placeholder="Nhập mật khẩu"
-              autoComplete={isRegister ? 'new-password' : 'current-password'}
-              required
-              minLength={8}
-              error={errors.password}
-              endLabel={!isRegister ? (
-                <button type="button" className="auth-text-button">Quên mật khẩu?</button>
-              ) : null}
-            />
-
-            {isRegister && (
               <AuthInput
-                label="Xác nhận mật khẩu"
+                label="Mật khẩu"
+                name="password"
+                type="password"
+                value={form.password}
+                onChange={updateForm}
+                placeholder="Nhập mật khẩu"
+                autoComplete="current-password"
+                required
+                error={errors.password}
+              />
+              <label className="auth-checkbox">
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={(event) => setRemember(event.target.checked)}
+                />
+                <span>Ghi nhớ đăng nhập trên thiết bị này</span>
+              </label>
+              {message && (
+                <p className={`auth-message${message.type === 'error' ? ' auth-message-error' : ''}`} role="status">
+                  {message.text}
+                </p>
+              )}
+              <button type="submit" className="auth-primary-button" disabled={loading}>
+                {loading ? 'Đang xử lý...' : 'Đăng nhập'}
+                {!loading && <span aria-hidden="true">→</span>}
+              </button>
+            </form>
+          ) : mode === 'changePassword' ? (
+            <form className="auth-form" onSubmit={handleSubmit} noValidate>
+              <AuthInput
+                label="Mật khẩu hiện tại"
+                name="currentPassword"
+                type="password"
+                value={passwordForm.currentPassword}
+                onChange={updateForm}
+                autoComplete="current-password"
+                required
+                error={errors.currentPassword}
+              />
+              <AuthInput
+                label="Mật khẩu mới"
+                name="newPassword"
+                type="password"
+                value={passwordForm.newPassword}
+                onChange={updateForm}
+                autoComplete="new-password"
+                minLength={8}
+                required
+                error={errors.newPassword}
+              />
+              <AuthInput
+                label="Xác nhận mật khẩu mới"
                 name="confirmPassword"
                 type="password"
-                value={form.confirmPassword}
+                value={passwordForm.confirmPassword}
                 onChange={updateForm}
-                placeholder="Nhập lại mật khẩu"
                 autoComplete="new-password"
                 required
                 minLength={8}
                 error={errors.confirmPassword}
               />
-            )}
-
-            {!isRegister && (
-              <label className="auth-checkbox">
-                <input type="checkbox" />
-                <span>Ghi nhớ đăng nhập</span>
-              </label>
-            )}
-
-            {message && (
-              <p
-                className={`auth-message${message.type === 'error' ? ' auth-message-error' : ''}`}
-                role="status"
+              {message && (
+                <p className={`auth-message${message.type === 'error' ? ' auth-message-error' : ''}`} role="status">
+                  {message.text}
+                </p>
+              )}
+              <button type="submit" className="auth-primary-button" disabled={loading}>
+                {loading ? 'Đang xử lý...' : 'Cập nhật mật khẩu'}
+              </button>
+              <button type="button" className="auth-text-button" onClick={() => switchMode('account')}>
+                Quay lại tài khoản
+              </button>
+            </form>
+          ) : (
+            <div className="auth-form">
+              {message && <p className="auth-message" role="status">{message.text}</p>}
+              <button type="button" className="auth-primary-button" onClick={() => switchMode('changePassword')}>
+                Đổi mật khẩu
+              </button>
+              <button
+                type="button"
+                className="auth-text-button"
+                onClick={() => {
+                  logout()
+                  setAccount(null)
+                  setMode('login')
+                  setMessage(null)
+                }}
               >
-                {message.text}
-              </p>
-            )}
-
-            <button type="submit" className="auth-primary-button" disabled={loading}>
-              {loading ? 'Đang xử lý...' : isRegister ? 'Tạo tài khoản' : 'Đăng nhập'}
-              {!loading && <span aria-hidden="true">→</span>}
-            </button>
-          </form>
-
-          <p className="auth-switch">
-            {isRegister ? 'Đã có tài khoản?' : 'Chưa có tài khoản?'}
-            <button type="button" onClick={() => switchMode(isRegister ? 'login' : 'register')}>
-              {isRegister ? 'Đăng nhập' : 'Tạo tài khoản'}
-            </button>
-          </p>
+                Đăng xuất
+              </button>
+            </div>
+          )}
         </div>
       </section>
 

@@ -15,6 +15,9 @@ public interface ResidentRepository extends JpaRepository<Residencies, Long> {
 
     List<Residencies> findByValidToIsNullAndResidenceStatusNot(ResidenceStatus status);
 
+    List<Residencies> findByPerson_IdAndValidToIsNullAndResidenceStatusNot(
+        Long personId, ResidenceStatus status);
+
     Optional<Residencies> findByIdAndValidToIsNullAndResidenceStatusNot(
         Long id, ResidenceStatus status);
 

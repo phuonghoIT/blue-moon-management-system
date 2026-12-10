@@ -1,6 +1,8 @@
 package com.example.demo.security;
 
 import com.example.demo.service.JwtService;
+import com.example.demo.entity.User;
+import com.example.demo.repository.UserRepository;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
@@ -9,6 +11,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -22,9 +25,18 @@ import java.util.List;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
+    private final UserRepository userRepository;
 
-    public JwtAuthenticationFilter(JwtService jwtService) {
+    public JwtAuthenticationFilter(JwtService jwtService, UserRepository userRepository) {
         this.jwtService = jwtService;
+        this.userRepository = userRepository;
+    }
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return HttpMethod.OPTIONS.matches(request.getMethod())
+                || (HttpMethod.POST.matches(request.getMethod())
+                && "/api/auth/login".equals(request.getServletPath()));
     }
 
     @Override
@@ -43,6 +55,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String username = claims.get("username", String.class);
             String role = claims.get("role", String.class);
             if (username == null || role == null || username.isBlank() || role.isBlank()) {
+                response.sendError(HttpStatus.UNAUTHORIZED.value(), "Invalid bearer token");
+                return;
+            }
+
+            User account = userRepository.findByUsername(username)
+                    .filter(user -> Boolean.TRUE.equals(user.getActive()))
+                    .filter(user -> user.getRole().name().equals(role))
+                    .orElse(null);
+            if (account == null) {
+                SecurityContextHolder.clearContext();
                 response.sendError(HttpStatus.UNAUTHORIZED.value(), "Invalid bearer token");
                 return;
             }

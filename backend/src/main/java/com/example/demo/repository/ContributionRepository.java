@@ -14,6 +14,8 @@ public interface ContributionRepository extends JpaRepository<Contribution, Long
 
     List<Contribution> findByApartment_IdOrderByCreatedAtDesc(Long apartmentId);
 
+    List<Contribution> findByApartment_IdInOrderByCreatedAtDesc(List<Long> apartmentIds);
+
     List<Contribution> findByCampaign_IdAndApartment_IdOrderByCreatedAtDesc(
             Long campaignId, Long apartmentId);
 }
