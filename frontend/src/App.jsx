@@ -15,6 +15,13 @@ function App() {
   const [page, setPage] = useState('apartments')
 
   if (authenticated) {
+    if (page === 'account') {
+      return <AuthPage
+        onLogin={() => setAuthenticated(true)}
+        onLogout={() => setAuthenticated(false)}
+        onNavigate={setPage}
+      />
+    }
     if (page === 'residents') {
       return <ResidentPage
         onNavigate={setPage}

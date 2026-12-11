@@ -137,6 +137,7 @@ export default function CampaignPage({ onLogout, onNavigate }) {
           <button type="button" onClick={() => onNavigate?.('residents')}>Nhân khẩu</button>
           <button type="button" onClick={() => onNavigate?.('fees')}>Khoản thu</button>
           <button type="button" className="active">Quỹ đóng góp</button>
+          <button type="button" onClick={() => onNavigate?.('account')}>Tài khoản</button>
         </nav>
         <button type="button" className="campaign-logout" onClick={handleLogout}>Đăng xuất</button>
       </aside>
