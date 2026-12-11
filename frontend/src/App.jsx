@@ -2,6 +2,7 @@ import { useState } from 'react'
 import AuthPage from './pages/AuthPage.jsx'
 import ResidentPage from './pages/ResidentPage.jsx'
 import ApartmentPage from './pages/ApartmentPage.jsx'
+import CampaignPage from './pages/CampaignPage.jsx'
 import './App.css'
 
 function getStoredToken() {
@@ -15,6 +16,12 @@ function App() {
   if (authenticated) {
     if (page === 'residents') {
       return <ResidentPage
+        onNavigate={setPage}
+        onLogout={() => setAuthenticated(false)}
+      />
+    }
+    if (page === 'campaigns') {
+      return <CampaignPage
         onNavigate={setPage}
         onLogout={() => setAuthenticated(false)}
       />

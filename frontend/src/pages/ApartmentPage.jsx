@@ -130,7 +130,7 @@ export default function ApartmentPage({ onLogout, onNavigate }) {
         <nav>
           <button type="button" onClick={() => onNavigate?.('apartments')} className="active">Căn hộ</button>
           <button type="button" onClick={() => onNavigate?.('residents')}>Nhân khẩu</button>
-          <button type="button" disabled>Khoản thu</button>
+          <button type="button" onClick={() => onNavigate?.('campaigns')}>Khoản thu</button>
         </nav>
         <button type="button" className="apartment-logout" onClick={handleLogout}>Đăng xuất</button>
       </aside>

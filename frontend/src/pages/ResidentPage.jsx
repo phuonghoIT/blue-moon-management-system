@@ -154,7 +154,7 @@ export default function ResidentPage({ onLogout, onNavigate }) {
         <nav>
           <button onClick={() => onNavigate?.('apartments')}>Căn hộ</button>
           <button className="resident-nav-active">Nhân khẩu</button>
-          <button disabled>Khoản thu</button>
+          <button onClick={() => onNavigate?.('campaigns')}>Khoản thu</button>
         </nav>
         <button className="resident-logout" type="button" onClick={handleLogout}>Đăng xuất</button>
       </aside>
