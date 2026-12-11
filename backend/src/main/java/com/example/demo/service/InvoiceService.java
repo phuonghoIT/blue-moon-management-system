@@ -22,6 +22,7 @@ import com.example.demo.repository.AuditLogRepository;
 import com.example.demo.repository.FeeRateRepository;
 import com.example.demo.repository.InvoiceLineRepository;
 import com.example.demo.repository.InvoiceRepository;
+import com.example.demo.repository.PaymentAllocationRepository;
 import com.example.demo.repository.ResidentRepository;
 import com.example.demo.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -57,6 +58,7 @@ public class InvoiceService {
 
     private final InvoiceRepository invoiceRepository;
     private final InvoiceLineRepository invoiceLineRepository;
+    private final PaymentAllocationRepository paymentAllocationRepository;
     private final ApartmentRepository apartmentRepository;
     private final FeeRateRepository feeRateRepository;
     private final ResidentRepository residentRepository;
@@ -181,7 +183,13 @@ public class InvoiceService {
     public InvoiceResponseDTO getInvoiceById(Long id) {
         Invoice invoice = invoiceRepository.findDetailById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hóa đơn với ID: " + id));
-        return toResponseDTO(invoice, invoice.getLines());
+        BigDecimal paidAmount = paymentAllocationRepository
+                .sumConfirmedPaidByInvoiceIds(List.of(id))
+                .stream()
+                .map(PaymentAllocationRepository.AllocationSumProjection::getTotalPaid)
+                .findFirst()
+                .orElse(BigDecimal.ZERO);
+        return toResponseDTO(invoice, invoice.getLines(), paidAmount);
     }
 
     @Transactional(readOnly = true)
@@ -273,9 +281,20 @@ public class InvoiceService {
                 .findByInvoiceIdsWithFeeType(invoiceIds)
                 .stream()
                 .collect(Collectors.groupingBy(line -> line.getInvoice().getId()));
+        Map<Long, BigDecimal> paidByInvoiceId = paymentAllocationRepository
+                .sumConfirmedPaidByInvoiceIds(invoiceIds)
+                .stream()
+                .collect(Collectors.toMap(
+                        PaymentAllocationRepository.AllocationSumProjection::getTargetId,
+                        PaymentAllocationRepository.AllocationSumProjection::getTotalPaid,
+                        BigDecimal::add
+                ));
 
         List<InvoiceResponseDTO> content = invoices.stream()
-                .map(inv -> toResponseDTO(inv, linesByInvoiceId.getOrDefault(inv.getId(), List.of())))
+                .map(inv -> toResponseDTO(
+                        inv,
+                        linesByInvoiceId.getOrDefault(inv.getId(), List.of()),
+                        paidByInvoiceId.getOrDefault(inv.getId(), BigDecimal.ZERO)))
                 .toList();
 
         return new PageResponse<>(
@@ -287,7 +306,7 @@ public class InvoiceService {
         );
     }
 
-    private InvoiceResponseDTO toResponseDTO(Invoice invoice, List<InvoiceLine> lines) {
+    private InvoiceResponseDTO toResponseDTO(Invoice invoice, List<InvoiceLine> lines, BigDecimal rawPaidAmount) {
         List<InvoiceLineResponseDTO> lineDTOs = lines.stream()
                 .map(line -> InvoiceLineResponseDTO.builder()
                         .id(line.getId())
@@ -302,11 +321,21 @@ public class InvoiceService {
 
         BigDecimal totalAmount = lineDTOs.stream()
                 .map(InvoiceLineResponseDTO::getAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
 
-        // Khi chưa tích hợp PBI-06 (payment_allocations), số tiền đã trả = 0 và trạng thái = UNPAID
-        BigDecimal paidAmount = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
-        BigDecimal remainingAmount = totalAmount;
+        BigDecimal paidAmount = (rawPaidAmount != null ? rawPaidAmount : BigDecimal.ZERO)
+                .setScale(2, RoundingMode.HALF_UP);
+        BigDecimal remainingAmount = totalAmount.subtract(paidAmount).max(BigDecimal.ZERO);
+
+        InvoiceStatus status;
+        if (paidAmount.compareTo(BigDecimal.ZERO) <= 0) {
+            status = InvoiceStatus.UNPAID;
+        } else if (paidAmount.compareTo(totalAmount) >= 0) {
+            status = InvoiceStatus.PAID;
+        } else {
+            status = InvoiceStatus.PARTIAL;
+        }
 
         return InvoiceResponseDTO.builder()
                 .id(invoice.getId())
@@ -317,7 +346,7 @@ public class InvoiceService {
                 .totalAmount(totalAmount)
                 .paidAmount(paidAmount)
                 .remainingAmount(remainingAmount)
-                .status(InvoiceStatus.UNPAID)
+                .status(status)
                 .createdAt(invoice.getCreatedAt())
                 .lines(lineDTOs)
                 .build();
