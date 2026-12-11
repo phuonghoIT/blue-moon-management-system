@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -62,4 +63,12 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
     @EntityGraph(attributePaths = {"apartment", "lines", "lines.feeType"})
     @Query("select i from Invoice i where i.id = :id")
     Optional<Invoice> findDetailById(@Param("id") Long id);
+
+    @EntityGraph(attributePaths = "apartment")
+    @Query("""
+            select i from Invoice i
+            where i.apartment.id = :apartmentId
+            order by i.billingYear asc, i.billingMonth asc
+            """)
+    List<Invoice> findByApartmentIdOrderByPeriodAsc(@Param("apartmentId") Long apartmentId);
 }
