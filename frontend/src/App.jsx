@@ -3,6 +3,7 @@ import AuthPage from './pages/AuthPage.jsx'
 import ResidentPage from './pages/ResidentPage.jsx'
 import ApartmentPage from './pages/ApartmentPage.jsx'
 import FeeConfigPage from './pages/FeeConfigPage.jsx'
+import CampaignPage from './pages/CampaignPage.jsx'
 import './App.css'
 
 function getStoredToken() {
@@ -22,6 +23,12 @@ function App() {
     }
     if (page === 'fees') {
       return <FeeConfigPage
+        onNavigate={setPage}
+        onLogout={() => setAuthenticated(false)}
+      />
+    }
+    if (page === 'campaigns') {
+      return <CampaignPage
         onNavigate={setPage}
         onLogout={() => setAuthenticated(false)}
       />
