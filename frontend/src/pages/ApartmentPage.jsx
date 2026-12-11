@@ -8,6 +8,10 @@ import {
 } from '../api/apartmentApi.js'
 import '../styles/apartments.css'
 
+function getStorage() {
+  return localStorage.getItem('accessToken') ? localStorage : sessionStorage
+}
+
 const emptyForm = {
   roomNumber: '',
   floor: '',
