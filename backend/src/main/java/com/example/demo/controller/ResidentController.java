@@ -28,7 +28,7 @@ public class ResidentController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('MANAGER', 'ACCOUNTANT', 'CASHIER')")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<List<ResidentResponseDTO>> getAllResidents(
             @RequestParam(required = false) Long apartmentId) {
         List<ResidentResponseDTO> result = residentService.getAllActiveResidents(apartmentId);
@@ -43,7 +43,7 @@ public class ResidentController {
 
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('MANAGER', 'ACCOUNTANT', 'CASHIER')")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<ResidentResponseDTO> getResident(@PathVariable Long id) {
         ResidentResponseDTO result = residentService.getResidents(id);
         return result != null ? ResponseEntity.ok(result) : ResponseEntity.notFound().build();

@@ -39,11 +39,11 @@ Xac thuc thanh cong khong tu dong co nghia la duoc phep truy cap moi tai nguyen.
 
 ### Role va authority
 
-Role la nhom quyen gan cho tai khoan, vi du `ACCOUNTANT`. Spring Security thuong bieu dien role thanh authority co tien to `ROLE_`, nen `hasRole('ACCOUNTANT')` se tim `ROLE_ACCOUNTANT`.
+Role la nhom quyen gan cho tai khoan. Source BlueMoon hien chi co `MANAGER` (quản trị) va `RESIDENT` (người dân). Spring Security bieu dien role thanh authority co tien to `ROLE_`, nen `hasRole('MANAGER')` se tim `ROLE_MANAGER`.
 
 ### RBAC va quyen theo tai nguyen
 
-RBAC gioi han theo vai tro, vi du `ACCOUNTANT` duoc vao API cau hinh phi. Kiem tra theo tai nguyen gioi han du lieu cu the, vi du `RESIDENT` chi doc cac cu tru thuoc ho gia dinh cua minh. Chi kiem tra role la chua du cho du lieu theo tung can ho.
+RBAC gioi han theo vai tro, vi du `MANAGER` duoc quan tri cau hinh phi. Kiem tra theo tai nguyen gioi han du lieu cu the, vi du `RESIDENT` chi doc cac cu tru thuoc ho gia dinh cua minh. Chi kiem tra role la chua du cho du lieu theo tung can ho.
 
 ## 4. Mat khau va BCrypt
 
@@ -150,35 +150,35 @@ Khong co Bearer token thi filter tiep tuc request voi danh tinh anonymous. Token
 Vi du:
 
 ```java
-@PreAuthorize("hasRole('ACCOUNTANT')")
+@PreAuthorize("hasRole('MANAGER')")
 public ResponseEntity<?> updateFee(...) { ... }
 ```
 
-`isAuthenticated()` chi kiem tra da co principal xac thuc; `hasRole('ACCOUNTANT')` kiem tra role. Khong nham `hasAuthority('ACCOUNTANT')` voi `hasRole('ACCOUNTANT')`: role duoc them tien to `ROLE_` trong Spring.
+`isAuthenticated()` chi kiem tra da co principal xac thuc; `hasRole('MANAGER')` kiem tra role. Khong nham `hasAuthority('MANAGER')` voi `hasRole('MANAGER')`: role duoc them tien to `ROLE_` trong Spring.
 
 ### Cau hinh hien tai va ranh gioi bao mat
 
-`SecurityConfig` dang dat `anyRequest().permitAll()`. Dieu nay co nghia la URL khong tu dong bi bat dang nhap; quyen chi ap dung o method co `@PreAuthorize`.
+`SecurityConfig` chi cho public `POST /api/auth/login` va CORS preflight `OPTIONS`; cac request khac can JWT hop le. Method security ap dung role rules tren cac API nghiep vu.
 
 Hien tai `FeeConfigController` co cac quy tac:
 
 - `GET /api/fee-configs/current`: can authenticated user.
 - `GET /api/fee-configs/history`: can authenticated user.
-- `POST /api/fee-configs`: can role `ACCOUNTANT`.
+- `POST /api/fee-configs`: can role `MANAGER`.
 
-Controllers residents, campaigns va contributions chua co annotation phan quyen nen van cong khai. Dac biet, chua co kiem tra de cu dan chi doc du lieu ho gia dinh cua minh. Day la trang thai dang lam, **khong phai muc tieu bao mat production**.
+Role hien hanh chi gom `MANAGER` va `RESIDENT`. Cac controller apartment, resident, campaign va contribution co method authorization; `RESIDENT` chi doc du lieu cua minh qua `/api/residents/me` va `/api/contributions/mine`. Day la implementation development cua project, van can test regression cho moi API moi them.
 
 ## 8. Role va ma tran quyen
 
-Enum hien co: `MANAGER`, `ACCOUNTANT`, `CASHIER`, `RESIDENT`. De hoan thanh PBI-10, team can chot ma tran API-role truoc khi gan annotation. Goi y de thao luan, khong phai toan bo da duoc enforce:
+Enum hien co: `MANAGER`, `RESIDENT`.
 
-| Chuc nang                   |         MANAGER |      ACCOUNTANT |                        CASHIER |                    RESIDENT |
-| --------------------------- | --------------: | --------------: | -----------------------------: | --------------------------: |
-| Quan ly ho so can ho/cu tru | Co the cho phep |  Khong/mac dinh |                 Khong/mac dinh |             Chi xem ho minh |
-| Cau hinh don gia            | Co the cho phep |        Cho phep |                          Khong |                       Khong |
-| Lap bang ke/bao cao cong no | Co the cho phep |        Cho phep |                 Co the chi xem |             Chi xem ho minh |
-| Ghi nhan thu tien           | Co the cho phep | Co the cho phep |                       Cho phep |                       Khong |
-| Quan ly dot dong gop        |        Cho phep |  Co the chi xem | Co the cap nhat theo quy trinh | Chi xem thong tin cong khai |
+| Chuc nang                   | MANAGER | RESIDENT |
+| --------------------------- | ------: | -------: |
+| Quan ly ho so can ho/cu tru | Có | Không |
+| Cau hinh don gia            | Có | Không |
+| Lap bang ke/bao cao cong no | Có | Chi xem du lieu cua ho khi API duoc trien khai |
+| Ghi nhan thu tien           | Có | Không |
+| Quan ly dot dong gop        | Có | Chi xem campaign/contribution cua ho |
 
 Quyen cuoi cung phai theo PO/nhom. Ap dung least privilege: mac dinh tu choi, chi mo dung role can thiet. Với REST API, co the dat rule theo URL trong `SecurityFilterChain`, va/hoac `@PreAuthorize` tren method. Kiem tra quyen theo can ho/ho gia dinh phai nam trong service/repository, khong tin `apartmentId` do client gui.
 
@@ -228,16 +228,16 @@ Rui ro/cau hinh can nho:
 - Tai khoan inactive khong dang nhap duoc.
 - Token bi sua, het han hoac ky bang secret khac khong duoc chap nhan.
 - Request khong co token chi truy cap duoc endpoint public da dinh ro.
-- `ACCOUNTANT` duoc goi API cau hinh phi; role khac nhan tu choi.
+- `MANAGER` duoc goi API cau hinh phi; `RESIDENT` nhan tu choi.
 - `RESIDENT` khong doc/sua duoc du lieu can ho khac bang cach thay ID.
 - CORS chi cho phep cac origin da duoc phe duyet.
 - Khong co secret/token/password trong log, exception response hoac source control.
 
 ## 13. Tom tat trang thai code
 
-Da co: entity `User`/`UserRole`, BCrypt encoder, service dang nhap, response DTO JWT, tao va verify JWT, Bearer filter, stateless SecurityConfig, method security va role checks tren fee config.
+Da co: entity `User`/`UserRole` voi hai role `MANAGER`/`RESIDENT`, BCrypt encoder, endpoint login/doi mat khau/tao account do manager cap, JWT, Bearer filter, stateless SecurityConfig, method security va resident self-service endpoints.
 
-Chua co: HTTP endpoint login, tao tai khoan, doi mat khau, refresh/revoke token, ma tran quyen day du, authorization cho residents/campaigns/contributions, kiem tra cu dan chi xem ho minh, handler JSON thong nhat cho 401/403, va test nghiep vu security.
+Chua co: refresh/revoke token tức thì va authorization cho invoice/payment/report vì các module đó chưa được triển khai. Account cũ mang role `ACCOUNTANT`/`CASHIER` cần được migrate thành `MANAGER` bằng script manual trong backend resources trước khi chạy source mới.
 
 File code nen doc cung:
 

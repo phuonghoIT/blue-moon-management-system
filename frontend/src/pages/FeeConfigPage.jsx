@@ -20,7 +20,7 @@ export default function FeeConfigPage({ onLogout, onNavigate }) {
   const storage = getStorage()
   const role = storage.getItem('role') || ''
   const username = storage.getItem('username') || ''
-  const canConfigure = role === 'ACCOUNTANT'
+  const canConfigure = role === 'MANAGER'
 
   const [current, setCurrent] = useState(null)
   const [history, setHistory] = useState({ content: [], page: 0, totalPages: 0 })
@@ -175,7 +175,7 @@ export default function FeeConfigPage({ onLogout, onNavigate }) {
                 </button>
               </form>
             ) : (
-              <p className="fee-readonly">Chỉ tài khoản kế toán mới được chỉnh sửa đơn giá.</p>
+              <p className="fee-readonly">Chỉ tài khoản quản trị mới được chỉnh sửa đơn giá.</p>
             )}
           </section>
 

@@ -1,0 +1,7 @@
+BEGIN;
+
+UPDATE app_users
+SET role = 'MANAGER'
+WHERE role IN ('ACCOUNTANT', 'CASHIER');
+
+COMMIT;

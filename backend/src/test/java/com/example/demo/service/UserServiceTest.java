@@ -92,7 +92,7 @@ class UserServiceTest {
 
     @Test
     void createAccountHashesPasswordAndSetsRequestedRole() {
-        when(userRepository.findByUsername("cashier")).thenReturn(Optional.empty());
+        when(userRepository.findByUsername("manager2")).thenReturn(Optional.empty());
         when(passwordEncoder.encode("password123")).thenReturn("bcrypt-hash");
         when(userRepository.saveAndFlush(any(User.class))).thenAnswer(invocation -> {
             User saved = invocation.getArgument(0);
@@ -101,11 +101,11 @@ class UserServiceTest {
         });
 
         var response = userService.createAccount(
-                new CreateAccountRequestDTO(" cashier ", "password123", UserRole.CASHIER, null));
+                new CreateAccountRequestDTO(" manager2 ", "password123", UserRole.MANAGER, null));
 
         assertThat(response.getUserId()).isEqualTo(12L);
-        assertThat(response.getUsername()).isEqualTo("cashier");
-        assertThat(response.getRole()).isEqualTo(UserRole.CASHIER);
+        assertThat(response.getUsername()).isEqualTo("manager2");
+        assertThat(response.getRole()).isEqualTo(UserRole.MANAGER);
         verify(passwordEncoder).encode("password123");
     }
 

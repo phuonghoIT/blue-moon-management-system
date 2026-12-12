@@ -2,6 +2,7 @@ package com.example.demo.exception;
 
 import com.example.demo.dto.ErrorResponse;
 import com.example.demo.dto.FieldErrorDetail;
+import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -25,6 +26,18 @@ public class GlobalExceptionHandler {
             details.add(new FieldErrorDetail(err.getField(), code, err.getDefaultMessage()));
         });
         return buildError("VALIDATION_FAILED", "Dữ liệu không hợp lệ", HttpStatus.BAD_REQUEST, details);
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ErrorResponse> handleConstraintViolation(ConstraintViolationException ex) {
+        List<FieldErrorDetail> details = ex.getConstraintViolations().stream()
+                .map(v -> {
+                    String path = v.getPropertyPath().toString();
+                    String field = path.contains(".") ? path.substring(path.lastIndexOf('.') + 1) : path;
+                    return new FieldErrorDetail(field, "INVALID_VALUE", v.getMessage());
+                })
+                .toList();
+        return buildError("VALIDATION_FAILED", "Tham số truy vấn không hợp lệ", HttpStatus.BAD_REQUEST, details);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
