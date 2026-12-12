@@ -21,3 +21,8 @@ export const downloadResidentReport = async () => {
   const response = await authApi.get('/api/reports/residents/export.pdf', { responseType: 'blob' })
   return response.data
 }
+
+export const downloadResidentXlsx = async () => {
+  const response = await authApi.get('/api/reports/residents/export.xlsx', { responseType: 'blob' })
+  return response.data
+}
