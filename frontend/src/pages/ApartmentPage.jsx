@@ -15,6 +15,10 @@ const emptyForm = {
   roomType: 'RESIDENTIAL',
 }
 
+function getStorage() {
+  return localStorage.getItem('accessToken') ? localStorage : sessionStorage
+}
+
 export default function ApartmentPage({ onLogout, onNavigate }) {
   const storage = getStorage()
   const role = storage.getItem('role') || ''
