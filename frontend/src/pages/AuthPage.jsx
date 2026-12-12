@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import AuthInput from '../components/AuthInput.jsx'
+import AppSidebar from '../components/AppSidebar.jsx'
 import { changePassword, createAccount, login, logout } from '../api/authApi.js'
 import { getResidents } from '../api/residentApi.js'
 import '../styles/auth.css'
@@ -12,7 +13,7 @@ function BuildingIcon() {
   )
 }
 
-export default function AuthPage({ onLogin }) {
+export default function AuthPage({ onLogin, onLogout, onNavigate }) {
   const [mode, setMode] = useState('login')
   const [form, setForm] = useState({ username: '', password: '' })
   const [passwordForm, setPasswordForm] = useState({
@@ -152,7 +153,15 @@ export default function AuthPage({ onLogin }) {
   }
 
   return (
-    <main className="auth-page">
+    <main className={`auth-page ${account ? 'account-page' : ''}`}>
+      {account && (
+        <AppSidebar
+          active="account"
+          role={account.role}
+          onNavigate={onNavigate}
+          onLogout={onLogout}
+        />
+      )}
       <section className="auth-panel" aria-label="Tài khoản Blue Moon">
         <div className="auth-brand">
           <div className="auth-brand-mark"><BuildingIcon /></div>
@@ -351,14 +360,16 @@ export default function AuthPage({ onLogin }) {
         </div>
       </section>
 
-      <aside className="auth-visual">
-        <div className="auth-visual-overlay" />
-        <div className="auth-visual-content">
-          <span className="auth-visual-tag">QUẢN LÝ CHUNG CƯ</span>
-          <h2>Cuộc sống dễ dàng<br />bắt đầu từ nơi bạn ở.</h2>
-          <p>Quản lý căn hộ, cư dân và phí dịch vụ trong một hệ thống thống nhất.</p>
-        </div>
-      </aside>
+      {!account && (
+        <aside className="auth-visual">
+          <div className="auth-visual-overlay" />
+          <div className="auth-visual-content">
+            <span className="auth-visual-tag">QUẢN LÝ CHUNG CƯ</span>
+            <h2>Cuộc sống dễ dàng<br />bắt đầu từ nơi bạn ở.</h2>
+            <p>Quản lý căn hộ, cư dân và phí dịch vụ trong một hệ thống thống nhất.</p>
+          </div>
+        </aside>
+      )}
     </main>
   )
 }

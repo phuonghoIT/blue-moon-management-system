@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { logout } from '../api/authApi.js'
+import AppSidebar from '../components/AppSidebar.jsx'
 import {
   createApartment,
   deleteApartment,
@@ -129,19 +129,7 @@ export default function ApartmentPage({ onLogout, onNavigate }) {
 
   return (
     <main className="apartment-layout">
-      <aside className="apartment-sidebar">
-        <div className="apartment-brand">BLUE MOON</div>
-        <nav>
-          <button type="button" onClick={() => onNavigate?.('apartments')} className="active">Căn hộ</button>
-          <button type="button" onClick={() => onNavigate?.('residents')}>Nhân khẩu</button>
-          <button type="button" onClick={() => onNavigate?.('history')}>Tra cứu tài chính</button>
-          <button type="button" onClick={() => onNavigate?.('fees')}>Khoản thu</button>
-          <button type="button" onClick={() => onNavigate?.('finance')}>Báo cáo tài chính</button>
-          {canManage && <button type="button" onClick={() => onNavigate?.('campaigns')}>Quỹ đóng góp</button>}
-          {canManage && <button type="button" onClick={() => onNavigate?.('account')}>Tài khoản</button>}
-        </nav>
-        <button type="button" className="apartment-logout" onClick={handleLogout}>Đăng xuất</button>
-      </aside>
+      <AppSidebar active="apartments" role={role} onNavigate={onNavigate} onLogout={onLogout} />
 
       <section className="apartment-content">
         <header className="apartment-header">

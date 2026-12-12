@@ -326,3 +326,77 @@ button {
     font-size: 34px;
   }
 }
+
+.app-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 18px;
+  background: #17372f;
+  color: #fff;
+  z-index: 10;
+}
+
+.app-sidebar-brand {
+  margin: 4px 10px 38px;
+  font-weight: 900;
+  letter-spacing: .14em;
+}
+
+.app-sidebar nav {
+  display: grid;
+  gap: 8px;
+}
+
+.app-sidebar nav button,
+.app-sidebar-logout {
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(255, 255, 255, .72);
+  text-align: left;
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+.app-sidebar nav button.active {
+  background: rgba(255, 255, 255, .12);
+  color: #fff;
+  font-weight: 800;
+}
+
+.app-sidebar nav button:hover {
+  background: rgba(255, 255, 255, .08);
+  color: #fff;
+}
+
+.app-sidebar-logout {
+  margin-top: auto;
+  border: 1px solid rgba(255, 255, 255, .18);
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .app-sidebar {
+    position: relative;
+    height: auto;
+  }
+
+  .app-sidebar nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .app-sidebar-logout {
+    margin-top: 18px;
+  }
+}
+
+@media (max-width: 620px) {
+  .app-sidebar nav {
+    grid-template-columns: 1fr;
+  }
+}

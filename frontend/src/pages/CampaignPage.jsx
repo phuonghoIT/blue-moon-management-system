@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { logout } from '../api/authApi.js'
+import AppSidebar from '../components/AppSidebar.jsx'
 import {
   createCampaign,
   getCampaigns,
@@ -130,17 +130,7 @@ export default function CampaignPage({ onLogout, onNavigate }) {
 
   return (
     <main className="campaign-layout">
-      <aside className="campaign-sidebar">
-        <div className="campaign-brand">BLUE MOON</div>
-        <nav>
-          <button type="button" onClick={() => onNavigate?.('apartments')}>Căn hộ</button>
-          <button type="button" onClick={() => onNavigate?.('residents')}>Nhân khẩu</button>
-          <button type="button" onClick={() => onNavigate?.('fees')}>Khoản thu</button>
-          <button type="button" className="active">Quỹ đóng góp</button>
-          <button type="button" onClick={() => onNavigate?.('account')}>Tài khoản</button>
-        </nav>
-        <button type="button" className="campaign-logout" onClick={handleLogout}>Đăng xuất</button>
-      </aside>
+      <AppSidebar active="campaigns" role={role} onNavigate={onNavigate} onLogout={onLogout} />
 
       <section className="campaign-content">
         <header className="campaign-header">

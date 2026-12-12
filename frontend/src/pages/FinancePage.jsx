@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { logout } from '../api/authApi.js'
+import AppSidebar from '../components/AppSidebar.jsx'
 import {
   createExpense,
   downloadResidentReport,
@@ -121,16 +121,7 @@ export default function FinancePage({ onLogout, onNavigate }) {
 
   return (
     <main className="finance-layout">
-      <aside className="finance-sidebar">
-        <div className="finance-brand">BLUE MOON</div>
-        <nav>
-          <button type="button" onClick={() => onNavigate?.('apartments')}>Căn hộ</button>
-          <button type="button" onClick={() => onNavigate?.('residents')}>Nhân khẩu</button>
-          <button type="button" onClick={() => onNavigate?.('history')}>Tra cứu tài chính</button>
-          <button type="button" className="active">Báo cáo tài chính</button>
-        </nav>
-        <button type="button" className="finance-logout" onClick={handleLogout}>Đăng xuất</button>
-      </aside>
+      <AppSidebar active="finance" role="MANAGER" onNavigate={onNavigate} onLogout={onLogout} />
 
       <section className="finance-content">
         <header className="finance-header">
