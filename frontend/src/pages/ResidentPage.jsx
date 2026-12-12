@@ -152,9 +152,9 @@ export default function ResidentPage({ onLogout, onNavigate }) {
       <aside className="resident-sidebar">
         <div className="resident-brand">BLUE MOON</div>
         <nav>
-          <button onClick={() => onNavigate?.('apartments')}>Căn hộ</button>
+          {role === 'MANAGER' && <button onClick={() => onNavigate?.('apartments')}>Căn hộ</button>}
           <button className="resident-nav-active">Nhân khẩu</button>
-          <button disabled>Khoản thu</button>
+          {role === 'MANAGER' && <button onClick={() => onNavigate?.('fees')}>Khoản thu</button>}
         </nav>
         <button className="resident-logout" type="button" onClick={handleLogout}>Đăng xuất</button>
       </aside>

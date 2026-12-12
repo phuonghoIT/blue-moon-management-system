@@ -30,7 +30,7 @@ public class CampaignController {
 
     private final CampaignService campaignService;
     @PostMapping
-    @PreAuthorize("hasAnyRole('MANAGER', 'ACCOUNTANT')")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<CampaignResponseDTO> createCampaign(
             @Valid @RequestBody CampaignRequestDTO request) {
         CampaignResponseDTO result = campaignService.createCampaign(request);
@@ -50,7 +50,7 @@ public class CampaignController {
     }
 
     @PatchMapping("/{id}/status")
-    @PreAuthorize("hasAnyRole('MANAGER', 'ACCOUNTANT')")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<CampaignResponseDTO> updateCampaignStatus(
             @PathVariable Long id,
             @Valid @RequestBody CampaignStatusRequestDTO request) {

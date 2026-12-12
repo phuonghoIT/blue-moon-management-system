@@ -29,7 +29,7 @@ public class ContributionController {
     private final ContributionService contributionService;
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('MANAGER', 'ACCOUNTANT', 'CASHIER')")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<ContributionResponseDTO> createContribution(
             @Valid @RequestBody ContributionRequestDTO request) {
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -37,7 +37,7 @@ public class ContributionController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('MANAGER', 'ACCOUNTANT', 'CASHIER')")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<List<ContributionResponseDTO>> getContributions(
             @RequestParam(required = false) Long campaignId,
             @RequestParam(required = false) Long apartmentId) {
@@ -52,13 +52,13 @@ public class ContributionController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('MANAGER', 'ACCOUNTANT', 'CASHIER')")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<ContributionResponseDTO> getContribution(@PathVariable Long id) {
         return ResponseEntity.ok(contributionService.getContribution(id));
     }
 
     @PatchMapping("/{id}/status")
-    @PreAuthorize("hasAnyRole('MANAGER', 'ACCOUNTANT', 'CASHIER')")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<ContributionResponseDTO> updateContributionStatus(
             @PathVariable Long id,
             @Valid @RequestBody ContributionStatusRequestDTO request) {
