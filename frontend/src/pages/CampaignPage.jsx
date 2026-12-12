@@ -135,8 +135,8 @@ export default function CampaignPage({ onLogout, onNavigate }) {
       <section className="campaign-content">
         <header className="campaign-header">
           <div>
-            <p>QUẢN LÝ QUỸ CỘNG ĐỒNG</p>
-            <h1>Đợt vận động đóng góp</h1>
+            <p>{canManage ? 'QUẢN LÝ QUỸ CỘNG ĐỒNG' : 'TRA CỨU QUỸ CỘNG ĐỒNG'}</p>
+            <h1>Quỹ đóng góp cộng đồng</h1>
           </div>
           <div className="campaign-account">{username} · {role}</div>
         </header>
