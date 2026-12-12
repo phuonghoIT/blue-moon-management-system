@@ -59,6 +59,12 @@ function App() {
         onLogout={() => setAuthenticated(false)}
       />
     }
+    if (page === 'residents' && getStoredRole() === 'MANAGER') {
+      return <ResidentPage
+        onNavigate={navigateByRole}
+        onLogout={() => setAuthenticated(false)}
+      />
+    }
     if (getStoredRole() === 'MANAGER') {
       return <ApartmentPage
         onNavigate={navigateByRole}
