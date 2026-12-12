@@ -12,41 +12,59 @@ function getStoredToken() {
 
 function App() {
   const [authenticated, setAuthenticated] = useState(() => Boolean(getStoredToken()))
-  const [page, setPage] = useState('apartments')
+  const getRole = () => {
+    const storage = localStorage.getItem('accessToken') ? localStorage : sessionStorage
+    return storage.getItem('role') || ''
+  }
+  const [page, setPage] = useState(() => getRole() === 'RESIDENT' ? 'residents' : 'apartments')
+
+  const navigateByRole = (nextPage) => {
+    const role = getRole()
+    if (role === 'RESIDENT' && ['apartments', 'fees', 'campaigns'].includes(nextPage)) {
+      setPage('residents')
+      return
+    }
+    setPage(nextPage)
+  }
 
   if (authenticated) {
     if (page === 'account') {
       return <AuthPage
         onLogin={() => setAuthenticated(true)}
         onLogout={() => setAuthenticated(false)}
-        onNavigate={setPage}
+        onNavigate={navigateByRole}
       />
     }
     if (page === 'residents') {
       return <ResidentPage
-        onNavigate={setPage}
+        onNavigate={navigateByRole}
         onLogout={() => setAuthenticated(false)}
       />
     }
     if (page === 'fees') {
       return <FeeConfigPage
-        onNavigate={setPage}
+        onNavigate={navigateByRole}
         onLogout={() => setAuthenticated(false)}
       />
     }
     if (page === 'campaigns') {
       return <CampaignPage
-        onNavigate={setPage}
+        onNavigate={navigateByRole}
         onLogout={() => setAuthenticated(false)}
       />
     }
     return <ApartmentPage
-      onNavigate={setPage}
+      onNavigate={navigateByRole}
       onLogout={() => setAuthenticated(false)}
     />
   }
 
-  return <AuthPage onLogin={() => setAuthenticated(true)} />
+  return <AuthPage
+    onLogin={() => {
+      setAuthenticated(true)
+      setPage(getRole() === 'RESIDENT' ? 'residents' : 'apartments')
+    }}
+  />
 }
 
 export default App

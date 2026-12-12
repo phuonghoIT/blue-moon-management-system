@@ -38,4 +38,14 @@ export const logout = () => {
   sessionStorage.removeItem('role')
 }
 
+export const createAccount = async ({ username, password, role, personId }) => {
+  const response = await authApi.post('/api/auth/accounts', {
+    username,
+    password,
+    role,
+    personId: personId || null,
+  })
+  return response.data
+}
+
 export default authApi
