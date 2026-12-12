@@ -1,10 +1,12 @@
 import authApi from './authApi.js'
 
-export const getMyInvoices = async ({ year, month, page = 0, size = 20 } = {}) => {
+export const getMyInvoices = async ({ year, month, status, outstandingOnly, page = 0, size = 20 } = {}) => {
   const response = await authApi.get('/api/invoices/mine', {
     params: {
       ...(year ? { year } : {}),
       ...(month ? { month } : {}),
+      ...(status ? { status } : {}),
+      ...(outstandingOnly ? { outstandingOnly: true } : {}),
       page,
       size,
     },
@@ -12,12 +14,14 @@ export const getMyInvoices = async ({ year, month, page = 0, size = 20 } = {}) =
   return response.data
 }
 
-export const getInvoices = async ({ year, month, apartmentId, page = 0, size = 20 } = {}) => {
+export const getInvoices = async ({ year, month, apartmentId, status, outstandingOnly, page = 0, size = 20 } = {}) => {
   const response = await authApi.get('/api/invoices', {
     params: {
       ...(year ? { year } : {}),
       ...(month ? { month } : {}),
       ...(apartmentId ? { apartmentId } : {}),
+      ...(status ? { status } : {}),
+      ...(outstandingOnly ? { outstandingOnly: true } : {}),
       page,
       size,
     },

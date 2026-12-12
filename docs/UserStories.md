@@ -75,8 +75,8 @@
 
 **US-10 (FT-10): Phân quyền truy cập theo vai trò**
 
-- **User Story:** As a Quản trị viên hệ thống, I want phân quyền chức năng theo vai trò BQT, Kế toán, Thủ quỹ và Cư dân, so that ngăn truy cập hoặc chỉnh sửa dữ liệu trái phép.
+- **User Story:** As a Quản trị viên hệ thống, I want phân quyền chức năng theo hai vai trò `MANAGER` và `RESIDENT`, so that ngăn truy cập hoặc chỉnh sửa dữ liệu trái phép. Các nghiệp vụ quản trị, kế toán và thu quỹ đều do `MANAGER` thực hiện; `RESIDENT` chỉ truy cập dữ liệu hộ của mình.
 - **Acceptance Criteria:**
-  - **Given:** Người dùng đã đăng nhập với một trong các vai trò được cấp.
+  - **Given:** Người dùng đã đăng nhập với role `MANAGER` hoặc `RESIDENT`.
   - **When:** Người dùng truy cập chức năng ngoài quyền hạn của vai trò, chẳng hạn Cư dân truy cập chức năng quản trị hoặc thu tiền.
   - **Then:** Hệ thống từ chối truy cập bằng mã `403 Forbidden`; Cư dân chỉ xem được thông tin hộ gia đình của mình.

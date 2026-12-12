@@ -172,10 +172,12 @@ public class InvoiceService {
     public PageResponse<InvoiceResponseDTO> getInvoices(Integer year,
                                                         Integer month,
                                                         Long apartmentId,
+                                                        InvoiceStatus status,
+                                                        boolean outstandingOnly,
                                                         int page,
                                                         int size) {
         Page<Invoice> pageResult = invoiceRepository.findFiltered(
-                year, month, apartmentId, PageRequest.of(page, size));
+                year, month, apartmentId, status, outstandingOnly, PageRequest.of(page, size));
         return toPageResponse(pageResult);
     }
 
@@ -196,6 +198,8 @@ public class InvoiceService {
     public PageResponse<InvoiceResponseDTO> getMyInvoices(String username,
                                                           Integer year,
                                                           Integer month,
+                                                          InvoiceStatus status,
+                                                          boolean outstandingOnly,
                                                           int page,
                                                           int size) {
         User user = userRepository.findByUsername(username)
@@ -219,7 +223,7 @@ public class InvoiceService {
         }
 
         Page<Invoice> pageResult = invoiceRepository.findMineFiltered(
-                apartmentIds, year, month, PageRequest.of(page, size));
+                apartmentIds, year, month, status, outstandingOnly, PageRequest.of(page, size));
         return toPageResponse(pageResult);
     }
 

@@ -18,7 +18,7 @@ Quy uoc:
 3. Trang thai can ho khong luu thanh cot doc lap. He thong suy ra `OCCUPIED` neu co it nhat mot cu tru con hieu luc; nguoc lai la `EMPTY`. Nguoi co trang thai `ABSENT` van dang cu tru; `MOVED_OUT` khong con la cu tru hieu luc.
 4. Don gia co khoang hieu luc. Moi dong hoa don chup lai dien tich va don gia tai thoi diem lap hoa don.
 5. Mot lan thu co the phan bo vao nhieu hoa don/khoan dong gop; hoa don va khoan dong gop co the duoc thanh toan nhieu lan. Trang thai con no duoc tinh tu cac giao dich da xac nhan.
-6. V1 moi tai khoan co mot vai tro: `MANAGER`, `ACCOUNTANT`, `CASHIER` hoac `RESIDENT`.
+6. V1 moi tai khoan co mot trong hai vai tro: `MANAGER` hoac `RESIDENT`. `MANAGER` bao gom cac thao tac quan tri, ke toan va thu quy.
 
 ## 3. Mo hinh bang
 
@@ -92,7 +92,7 @@ Tai khoan xac thuc; khong luu mat khau goc.
 | `username`      | VARCHAR(100) | NOT NULL, UNIQUE                                                     |
 | `password_hash` | VARCHAR(255) | NOT NULL, BCrypt hash                                                |
 | `person_id`     | BIGINT       | FK -> `people.id`, UNIQUE, NULL cho nhan vien chua co ho so cu dan |
-| `role`          | VARCHAR(20)  | MANAGER, ACCOUNTANT, CASHIER, RESIDENT                               |
+| `role`          | VARCHAR(20)  | MANAGER, RESIDENT                                                    |
 | `active`        | BOOLEAN      | NOT NULL, mac dinh TRUE                                              |
 | `created_at`    | TIMESTAMPTZ  | NOT NULL                                                             |
 | `updated_at`    | TIMESTAMPTZ  | NOT NULL                                                             |
@@ -137,6 +137,20 @@ Tong hoa don la tong `amount` cua cac dong. Cac gia tri snapshot khong cap nhat 
 
 Moi allocation tham chieu **dung mot** trong `invoice_id` hoac `contribution_id` (CHECK XOR). Tong allocation phai bang `payments.total_amount`; tong tien da phan bo cho mot hoa don/khoan dong gop khong duoc vuot qua so tien phai thu. Cac dieu kien lien quan nhieu dong duoc kiem tra trong transaction service.
 
+### `expenses`
+
+| Cot | Kieu / y nghia |
+|---|---|
+| `id` | BIGINT PK |
+| `category` | VARCHAR(100) NOT NULL |
+| `description` | VARCHAR(500) NULL |
+| `amount` | NUMERIC(14,2) NOT NULL, lon hon 0 |
+| `expense_date` | DATE NOT NULL |
+| `recorded_by_user_id` | FK -> `app_users.id`, NOT NULL |
+| `created_at` | TIMESTAMPTZ NOT NULL |
+
+Khoan chi chi duoc tao boi `MANAGER`; tao moi duoc ghi `AuditLog`. Bao cao thu tinh tu cac payment da xac nhan trong khoang ngay, bao cao chi tinh tu `expense_date`; so thuần = tổng thu - tổng chi.
+
 ### `audit_logs`
 
 | Cot                            | Kieu / y nghia                                     |
@@ -171,6 +185,7 @@ erDiagram
     PAYMENTS ||--|{ PAYMENT_ALLOCATIONS : allocates
     INVOICES o|--o{ PAYMENT_ALLOCATIONS : settles
     CONTRIBUTIONS o|--o{ PAYMENT_ALLOCATIONS : settles
+    APP_USERS ||--o{ EXPENSES : records
     APP_USERS ||--o{ AUDIT_LOGS : acts
 ```
 

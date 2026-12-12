@@ -4,6 +4,7 @@ import com.example.demo.dto.GenerateInvoicesRequestDTO;
 import com.example.demo.dto.GenerateInvoicesResponseDTO;
 import com.example.demo.dto.InvoiceResponseDTO;
 import com.example.demo.dto.PageResponse;
+import com.example.demo.entity.InvoiceStatus;
 import com.example.demo.service.InvoiceService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -31,7 +32,7 @@ public class InvoiceController {
     private final InvoiceService invoiceService;
 
     @PostMapping("/generate")
-    @PreAuthorize("hasRole('ACCOUNTANT')")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<GenerateInvoicesResponseDTO> generateInvoices(
             @Valid @RequestBody GenerateInvoicesRequestDTO request,
             Authentication authentication) {
@@ -41,14 +42,17 @@ public class InvoiceController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('MANAGER', 'ACCOUNTANT', 'CASHIER')")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<PageResponse<InvoiceResponseDTO>> getInvoices(
             @RequestParam(required = false) @Min(2000) @Max(2100) Integer year,
             @RequestParam(required = false) @Min(1) @Max(12) Integer month,
             @RequestParam(required = false) Long apartmentId,
+            @RequestParam(required = false) InvoiceStatus status,
+            @RequestParam(defaultValue = "false") boolean outstandingOnly,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return ResponseEntity.ok(invoiceService.getInvoices(year, month, apartmentId, page, size));
+        return ResponseEntity.ok(invoiceService.getInvoices(
+                year, month, apartmentId, status, outstandingOnly, page, size));
     }
 
     @GetMapping("/mine")
@@ -57,14 +61,17 @@ public class InvoiceController {
             Authentication authentication,
             @RequestParam(required = false) @Min(2000) @Max(2100) Integer year,
             @RequestParam(required = false) @Min(1) @Max(12) Integer month,
+            @RequestParam(required = false) InvoiceStatus status,
+            @RequestParam(defaultValue = "false") boolean outstandingOnly,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return ResponseEntity.ok(
-                invoiceService.getMyInvoices(authentication.getName(), year, month, page, size));
+                invoiceService.getMyInvoices(
+                    authentication.getName(), year, month, status, outstandingOnly, page, size));
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('MANAGER', 'ACCOUNTANT', 'CASHIER')")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<InvoiceResponseDTO> getInvoiceById(@PathVariable Long id) {
         return ResponseEntity.ok(invoiceService.getInvoiceById(id));
     }

@@ -13,11 +13,28 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.Optional;
 
 @Repository
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
+
+                @Query("""
+                                                select coalesce(sum(p.totalAmount), 0) from Payment p
+                                                where p.status = com.example.demo.entity.PaymentStatus.CONFIRMED
+                                                        and p.paidAt >= :fromPaidAt and p.paidAt < :toPaidAtExclusive
+                                                """)
+                BigDecimal sumConfirmedAmountBetween(@Param("fromPaidAt") OffsetDateTime fromPaidAt,
+                                                                                                                                                                 @Param("toPaidAtExclusive") OffsetDateTime toPaidAtExclusive);
+
+                @Query("""
+                                                select count(p) from Payment p
+                                                where p.status = com.example.demo.entity.PaymentStatus.CONFIRMED
+                                                        and p.paidAt >= :fromPaidAt and p.paidAt < :toPaidAtExclusive
+                                                """)
+                long countConfirmedBetween(@Param("fromPaidAt") OffsetDateTime fromPaidAt,
+                                                                                                                         @Param("toPaidAtExclusive") OffsetDateTime toPaidAtExclusive);
 
     /**
      * Khóa advisory theo transaction cho từng căn hộ khi ghi nhận thanh toán,
