@@ -48,11 +48,11 @@ class InvoiceServiceTest {
     @Test
     void forwardsStatusAndOutstandingFilterToPagedQuery() {
         var pageable = PageRequest.of(0, 25);
-        when(invoiceRepository.findFiltered(2026, 12, 42L, InvoiceStatus.PARTIAL, true, pageable))
+        when(invoiceRepository.findFilteredPartial(2026, 12, 42L, true, pageable))
                 .thenReturn(Page.empty(pageable));
 
         invoiceService.getInvoices(2026, 12, 42L, InvoiceStatus.PARTIAL, true, 0, 25);
 
-        verify(invoiceRepository).findFiltered(2026, 12, 42L, InvoiceStatus.PARTIAL, true, pageable);
+        verify(invoiceRepository).findFilteredPartial(2026, 12, 42L, true, pageable);
     }
 }

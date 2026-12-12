@@ -48,10 +48,12 @@ export default function FinancePage({ onLogout, onNavigate }) {
     try {
       const [reportData, expenseData] = await Promise.all([
         getFinancialReport(period),
-        getExpenses(period),
+        getExpenses({ page: 0, size: 100 }),
       ])
       setReport(reportData)
-      setExpenses(expenseData.content || [])
+      setExpenses((expenseData.content || []).filter((expense) =>
+        expense.expenseDate >= period.fromDate && expense.expenseDate <= period.toDate
+      ))
     } catch (error) {
       setMessage({ type: 'error', text: error.response?.data?.message || 'Không thể tải báo cáo.' })
     } finally {
@@ -66,11 +68,13 @@ export default function FinancePage({ onLogout, onNavigate }) {
         const initialPeriod = currentPeriod()
         const [reportData, expenseData] = await Promise.all([
           getFinancialReport(initialPeriod),
-          getExpenses(initialPeriod),
+          getExpenses({ page: 0, size: 100 }),
         ])
         if (!cancelled) {
           setReport(reportData)
-          setExpenses(expenseData.content || [])
+          setExpenses((expenseData.content || []).filter((expense) =>
+            expense.expenseDate >= initialPeriod.fromDate && expense.expenseDate <= initialPeriod.toDate
+          ))
         }
       } catch (error) {
         if (!cancelled) {
