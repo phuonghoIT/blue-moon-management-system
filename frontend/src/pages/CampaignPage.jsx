@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { logout } from '../api/authApi.js'
+import AppSidebar from '../components/AppSidebar.jsx'
 import {
   createCampaign,
   getCampaigns,
@@ -130,23 +130,13 @@ export default function CampaignPage({ onLogout, onNavigate }) {
 
   return (
     <main className="campaign-layout">
-      <aside className="campaign-sidebar">
-        <div className="campaign-brand">BLUE MOON</div>
-        <nav>
-          <button type="button" onClick={() => onNavigate?.('apartments')}>Căn hộ</button>
-          <button type="button" onClick={() => onNavigate?.('residents')}>Nhân khẩu</button>
-          <button type="button" onClick={() => onNavigate?.('fees')}>Khoản thu</button>
-          <button type="button" className="active">Quỹ đóng góp</button>
-          <button type="button" onClick={() => onNavigate?.('account')}>Tài khoản</button>
-        </nav>
-        <button type="button" className="campaign-logout" onClick={handleLogout}>Đăng xuất</button>
-      </aside>
+      <AppSidebar active="campaigns" role={role} onNavigate={onNavigate} onLogout={onLogout} />
 
       <section className="campaign-content">
         <header className="campaign-header">
           <div>
-            <p>QUẢN LÝ QUỸ CỘNG ĐỒNG</p>
-            <h1>Đợt vận động đóng góp</h1>
+            <p>{canManage ? 'QUẢN LÝ QUỸ CỘNG ĐỒNG' : 'TRA CỨU QUỸ CỘNG ĐỒNG'}</p>
+            <h1>Quỹ đóng góp cộng đồng</h1>
           </div>
           <div className="campaign-account">{username} · {role}</div>
         </header>

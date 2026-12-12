@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { logout } from '../api/authApi.js'
+import AppSidebar from '../components/AppSidebar.jsx'
 import {
   getCurrentFeeConfig,
   getFeeConfigHistory,
@@ -104,17 +104,7 @@ export default function FeeConfigPage({ onLogout, onNavigate }) {
 
   return (
     <main className="fee-layout">
-      <aside className="fee-sidebar">
-        <div className="fee-brand">BLUE MOON</div>
-        <nav>
-          <button type="button" onClick={() => onNavigate?.('apartments')}>Căn hộ</button>
-          <button type="button" onClick={() => onNavigate?.('residents')}>Nhân khẩu</button>
-          <button type="button" className="active">Khoản thu</button>
-          <button type="button" onClick={() => onNavigate?.('campaigns')}>Quỹ đóng góp</button>
-          <button type="button" onClick={() => onNavigate?.('account')}>Tài khoản</button>
-        </nav>
-        <button type="button" className="fee-logout" onClick={handleLogout}>Đăng xuất</button>
-      </aside>
+      <AppSidebar active="fees" role={role} onNavigate={onNavigate} onLogout={onLogout} />
 
       <section className="fee-content">
         <header className="fee-header">

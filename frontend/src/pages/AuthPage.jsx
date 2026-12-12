@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import AuthInput from '../components/AuthInput.jsx'
-import { changePassword, login, logout } from '../api/authApi.js'
+import AppSidebar from '../components/AppSidebar.jsx'
+import { changePassword, createAccount, login, logout } from '../api/authApi.js'
+import { getResidents } from '../api/residentApi.js'
 import '../styles/auth.css'
 
 function BuildingIcon() {
@@ -11,7 +13,7 @@ function BuildingIcon() {
   )
 }
 
-export default function AuthPage({ onLogin }) {
+export default function AuthPage({ onLogin, onLogout, onNavigate }) {
   const [mode, setMode] = useState('login')
   const [form, setForm] = useState({ username: '', password: '' })
   const [passwordForm, setPasswordForm] = useState({
@@ -23,6 +25,10 @@ export default function AuthPage({ onLogin }) {
   const [message, setMessage] = useState(null)
   const [loading, setLoading] = useState(false)
   const [remember, setRemember] = useState(false)
+  const [residents, setResidents] = useState([])
+  const [accountForm, setAccountForm] = useState({
+    username: '', password: '', role: 'RESIDENT', personId: '',
+  })
   const [account, setAccount] = useState(() => {
     const storage = localStorage.getItem('accessToken') ? localStorage : sessionStorage
     return storage.getItem('accessToken')
@@ -41,6 +47,13 @@ export default function AuthPage({ onLogin }) {
     setErrors({})
     setMessage(null)
   }
+
+  useEffect(() => {
+    if (account?.role !== 'MANAGER') return
+    getResidents()
+      .then(setResidents)
+      .catch(() => setResidents([]))
+  }, [account])
 
   const validate = () => {
     const nextErrors = {}
@@ -61,6 +74,43 @@ export default function AuthPage({ onLogin }) {
 
     setErrors(nextErrors)
     return Object.keys(nextErrors).length === 0
+  }
+
+  const handleCreateAccount = async (event) => {
+    event.preventDefault()
+    setMessage(null)
+
+    if (!accountForm.username.trim()) {
+      setMessage({ type: 'error', text: 'Vui lòng nhập tên đăng nhập.' })
+      return
+    }
+    if (accountForm.password.length < 8) {
+      setMessage({ type: 'error', text: 'Mật khẩu phải có ít nhất 8 ký tự.' })
+      return
+    }
+    if (accountForm.role === 'RESIDENT' && !accountForm.personId) {
+      setMessage({ type: 'error', text: 'Vui lòng chọn cư dân cho tài khoản.' })
+      return
+    }
+
+    setLoading(true)
+    try {
+      const created = await createAccount({
+        username: accountForm.username,
+        password: accountForm.password,
+        role: accountForm.role,
+        personId: accountForm.role === 'RESIDENT' ? Number(accountForm.personId) : null,
+      })
+      setAccountForm({ username: '', password: '', role: 'RESIDENT', personId: '' })
+      setMessage({ type: 'success', text: `Đã tạo tài khoản ${created.username}.` })
+    } catch (error) {
+      setMessage({
+        type: 'error',
+        text: error.response?.data?.message || 'Không thể tạo tài khoản.',
+      })
+    } finally {
+      setLoading(false)
+    }
   }
 
   const handleSubmit = async (event) => {
@@ -94,7 +144,7 @@ export default function AuthPage({ onLogin }) {
     } catch (error) {
       const text = error.response?.data?.message
         || (error.code === 'ERR_NETWORK'
-          ? 'Không thể kết nối máy chủ. Kiểm tra backend đang chạy ở port 8080.'
+          ? 'Không thể kết nối máy chủ. Kiểm tra backend đang chạy và cấu hình API.'
           : 'Không thể hoàn tất yêu cầu.')
       setMessage({ type: 'error', text })
     } finally {
@@ -103,7 +153,15 @@ export default function AuthPage({ onLogin }) {
   }
 
   return (
-    <main className="auth-page">
+    <main className={`auth-page ${account ? 'account-page' : ''}`}>
+      {account && (
+        <AppSidebar
+          active="account"
+          role={account.role}
+          onNavigate={onNavigate}
+          onLogout={onLogout}
+        />
+      )}
       <section className="auth-panel" aria-label="Tài khoản Blue Moon">
         <div className="auth-brand">
           <div className="auth-brand-mark"><BuildingIcon /></div>
@@ -116,7 +174,7 @@ export default function AuthPage({ onLogin }) {
         <div className="auth-content">
           <div className="auth-heading">
             <p className="auth-eyebrow">{account ? 'Tài khoản Blue Moon' : 'Chào mừng trở lại'}</p>
-            <h1>{mode === 'changePassword' ? 'Đổi mật khẩu' : account ? 'Đã đăng nhập' : 'Đăng nhập hệ thống'}</h1>
+            <h1>{mode === 'createAccount' ? 'Tạo tài khoản' : mode === 'changePassword' ? 'Đổi mật khẩu' : account ? 'Đã đăng nhập' : 'Đăng nhập hệ thống'}</h1>
             <p>{account
               ? `${account.username} · ${account.role}`
               : 'Đăng nhập bằng tài khoản do quản trị viên cấp.'}</p>
@@ -209,9 +267,79 @@ export default function AuthPage({ onLogin }) {
                 Quay lại tài khoản
               </button>
             </form>
+          ) : mode === 'createAccount' ? (
+            <form className="auth-form" onSubmit={handleCreateAccount}>
+              <label className="auth-field">
+                <span>Tên đăng nhập</span>
+                <input
+                  value={accountForm.username}
+                  onChange={(event) => setAccountForm({ ...accountForm, username: event.target.value })}
+                  maxLength="100"
+                  required
+                />
+              </label>
+              <label className="auth-field">
+                <span>Mật khẩu</span>
+                <input
+                  type="password"
+                  value={accountForm.password}
+                  onChange={(event) => setAccountForm({ ...accountForm, password: event.target.value })}
+                  minLength="8"
+                  autoComplete="new-password"
+                  required
+                />
+              </label>
+              <label className="auth-field">
+                <span>Vai trò</span>
+                <select
+                  value={accountForm.role}
+                  onChange={(event) => setAccountForm({
+                    ...accountForm,
+                    role: event.target.value,
+                    personId: event.target.value === 'MANAGER' ? '' : accountForm.personId,
+                  })}
+                >
+                  <option value="RESIDENT">RESIDENT - Cư dân</option>
+                  <option value="MANAGER">MANAGER - Quản lý</option>
+                </select>
+              </label>
+              {accountForm.role === 'RESIDENT' && (
+                <label className="auth-field">
+                  <span>Hồ sơ cư dân</span>
+                  <select
+                    value={accountForm.personId}
+                    onChange={(event) => setAccountForm({ ...accountForm, personId: event.target.value })}
+                    required
+                  >
+                    <option value="">Chọn cư dân</option>
+                    {residents.map((resident) => (
+                      <option key={resident.personId || resident.id} value={resident.personId || ''}>
+                        {resident.fullName} - {resident.nationalId || 'Chưa có CCCD'}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {message && (
+                <p className={`auth-message${message.type === 'error' ? ' auth-message-error' : ''}`} role="status">
+                  {message.text}
+                </p>
+              )}
+              <button type="submit" className="auth-primary-button" disabled={loading}>
+                {loading ? 'Đang tạo...' : 'Tạo tài khoản'}
+              </button>
+              <button type="button" className="auth-text-button" onClick={() => switchMode('account')}>
+                Quay lại tài khoản
+              </button>
+            </form>
           ) : (
             <div className="auth-form">
               {message && <p className="auth-message" role="status">{message.text}</p>}
+              {account?.role === 'MANAGER' && (
+                <button type="button" className="auth-primary-button" onClick={() => switchMode('createAccount')}>
+                  Tạo tài khoản
+                </button>
+              )}
               <button type="button" className="auth-primary-button" onClick={() => switchMode('changePassword')}>
                 Đổi mật khẩu
               </button>
@@ -232,14 +360,16 @@ export default function AuthPage({ onLogin }) {
         </div>
       </section>
 
-      <aside className="auth-visual">
-        <div className="auth-visual-overlay" />
-        <div className="auth-visual-content">
-          <span className="auth-visual-tag">QUẢN LÝ CHUNG CƯ</span>
-          <h2>Cuộc sống dễ dàng<br />bắt đầu từ nơi bạn ở.</h2>
-          <p>Quản lý căn hộ, cư dân và phí dịch vụ trong một hệ thống thống nhất.</p>
-        </div>
-      </aside>
+      {!account && (
+        <aside className="auth-visual">
+          <div className="auth-visual-overlay" />
+          <div className="auth-visual-content">
+            <span className="auth-visual-tag">QUẢN LÝ CHUNG CƯ</span>
+            <h2>Cuộc sống dễ dàng<br />bắt đầu từ nơi bạn ở.</h2>
+            <p>Quản lý căn hộ, cư dân và phí dịch vụ trong một hệ thống thống nhất.</p>
+          </div>
+        </aside>
+      )}
     </main>
   )
 }

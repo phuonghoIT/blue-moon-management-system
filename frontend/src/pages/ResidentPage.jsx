@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { logout } from '../api/authApi.js'
+import AppSidebar from '../components/AppSidebar.jsx'
 import {
   createResident,
   deleteResident,
@@ -149,16 +149,7 @@ export default function ResidentPage({ onLogout, onNavigate }) {
 
   return (
     <main className="resident-layout">
-      <aside className="resident-sidebar">
-        <div className="resident-brand">BLUE MOON</div>
-        <nav>
-          {role === 'MANAGER' && <button onClick={() => onNavigate?.('apartments')}>Căn hộ</button>}
-          <button className="resident-nav-active">Nhân khẩu</button>
-          <button type="button" onClick={() => onNavigate?.('history')}>Lịch sử nộp phí</button>
-          {role === 'MANAGER' && <button onClick={() => onNavigate?.('fees')}>Khoản thu</button>}
-        </nav>
-        <button className="resident-logout" type="button" onClick={handleLogout}>Đăng xuất</button>
-      </aside>
+      <AppSidebar active="residents" role={role} onNavigate={onNavigate} onLogout={onLogout} />
 
       <section className="resident-content">
         <header className="resident-header">

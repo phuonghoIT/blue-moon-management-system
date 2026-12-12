@@ -23,7 +23,7 @@ function App() {
 
   const navigateByRole = (nextPage) => {
     const role = getStoredRole()
-    if (role === 'RESIDENT' && ['apartments', 'fees', 'campaigns', 'finance'].includes(nextPage)) {
+    if (role === 'RESIDENT' && ['apartments', 'fees', 'finance'].includes(nextPage)) {
       setPage('residents')
       return
     }
@@ -36,7 +36,7 @@ function App() {
   }
 
   if (authenticated) {
-    if (getStoredRole() === 'RESIDENT' && !['account', 'history'].includes(page)) {
+    if (getStoredRole() === 'RESIDENT' && !['account', 'history', 'campaigns'].includes(page)) {
       return <ResidentPage
         onNavigate={navigateByRole}
         onLogout={() => setAuthenticated(false)}
@@ -67,7 +67,7 @@ function App() {
         onLogout={() => setAuthenticated(false)}
       />
     }
-    if (page === 'campaigns') {
+    if (page === 'campaigns' && ['MANAGER', 'RESIDENT'].includes(getStoredRole())) {
       return <CampaignPage
         onNavigate={navigateByRole}
         onLogout={() => setAuthenticated(false)}

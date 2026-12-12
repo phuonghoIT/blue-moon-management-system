@@ -1,5 +1,5 @@
 .resident-layout { min-height: 100vh; display: grid; grid-template-columns: 230px minmax(0, 1fr); background: #f4f7f5; color: #1c2a25; }
-.resident-sidebar { min-height: 100vh; display: flex; flex-direction: column; padding: 28px 18px; background: #17372f; color: white; }
+.resident-sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 28px 18px; background: #17372f; color: white; }
 .resident-brand { margin: 4px 10px 38px; font-weight: 900; letter-spacing: .14em; }
 .resident-sidebar nav { display: grid; gap: 8px; }
 .resident-sidebar nav button, .resident-logout { min-height: 44px; border: 0; border-radius: 8px; background: transparent; color: rgba(255,255,255,.72); text-align: left; padding: 0 12px; }

@@ -29,6 +29,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -176,8 +177,21 @@ public class InvoiceService {
                                                         boolean outstandingOnly,
                                                         int page,
                                                         int size) {
-        Page<Invoice> pageResult = invoiceRepository.findFiltered(
-                year, month, apartmentId, status, outstandingOnly, PageRequest.of(page, size));
+        Pageable pageable = PageRequest.of(page, size);
+        Page<Invoice> pageResult;
+        if (status == null) {
+            pageResult = invoiceRepository.findFilteredNoStatus(
+                    year, month, apartmentId, outstandingOnly, pageable);
+        } else if (status == InvoiceStatus.UNPAID) {
+            pageResult = invoiceRepository.findFilteredUnpaid(
+                    year, month, apartmentId, outstandingOnly, pageable);
+        } else if (status == InvoiceStatus.PARTIAL) {
+            pageResult = invoiceRepository.findFilteredPartial(
+                    year, month, apartmentId, outstandingOnly, pageable);
+        } else {
+            pageResult = invoiceRepository.findFilteredPaid(
+                    year, month, apartmentId, pageable);
+        }
         return toPageResponse(pageResult);
     }
 
@@ -222,8 +236,21 @@ public class InvoiceService {
             return new PageResponse<>(List.of(), page, size, 0L, 0);
         }
 
-        Page<Invoice> pageResult = invoiceRepository.findMineFiltered(
-                apartmentIds, year, month, status, outstandingOnly, PageRequest.of(page, size));
+        Pageable pageable = PageRequest.of(page, size);
+        Page<Invoice> pageResult;
+        if (status == null) {
+            pageResult = invoiceRepository.findMineFilteredNoStatus(
+                    apartmentIds, year, month, outstandingOnly, pageable);
+        } else if (status == InvoiceStatus.UNPAID) {
+            pageResult = invoiceRepository.findMineFilteredUnpaid(
+                    apartmentIds, year, month, outstandingOnly, pageable);
+        } else if (status == InvoiceStatus.PARTIAL) {
+            pageResult = invoiceRepository.findMineFilteredPartial(
+                    apartmentIds, year, month, outstandingOnly, pageable);
+        } else {
+            pageResult = invoiceRepository.findMineFilteredPaid(
+                    apartmentIds, year, month, pageable);
+        }
         return toPageResponse(pageResult);
     }
 

@@ -216,6 +216,7 @@ public class ResidentService {
         People person = resident.getPerson();
         return ResidentResponseDTO.builder()
                 .id(resident.getId())
+                .personId(person.getId())
                 .apartmentId(resident.getApartment() != null ? resident.getApartment().getId() : null)
                 .fullName(person.getFullName())
                 .nationalId(person.getNationalId())

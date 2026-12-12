@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { logout } from '../api/authApi.js'
+import AppSidebar from '../components/AppSidebar.jsx'
 import {
   getInvoices,
   getMyInvoices,
@@ -183,19 +183,7 @@ export default function HistoryPage({ onLogout, onNavigate }) {
 
   return (
     <main className="history-layout">
-      <aside className="history-sidebar">
-        <div className="history-brand">BLUE MOON</div>
-        <nav>
-          {!isResident && <button type="button" onClick={() => onNavigate?.('apartments')}>Căn hộ</button>}
-          <button type="button" onClick={() => onNavigate?.('residents')}>Nhân khẩu</button>
-          {!isResident && <button type="button" onClick={() => onNavigate?.('fees')}>Khoản thu</button>}
-          {!isResident && <button type="button" onClick={() => onNavigate?.('campaigns')}>Quỹ đóng góp</button>}
-          <button type="button" className="active">Tra cứu lịch sử</button>
-          {!isResident && <button type="button" onClick={() => onNavigate?.('finance')}>Báo cáo tài chính</button>}
-          <button type="button" onClick={() => onNavigate?.('account')}>Tài khoản</button>
-        </nav>
-        <button type="button" className="history-logout" onClick={handleLogout}>Đăng xuất</button>
-      </aside>
+      <AppSidebar active="history" role={role} onNavigate={onNavigate} onLogout={onLogout} />
 
       <section className="history-content">
         <header className="history-header">

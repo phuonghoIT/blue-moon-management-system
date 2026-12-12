@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 @Builder
 public class ResidentResponseDTO {
     private Long id;
+    private Long personId;
     private Long apartmentId;
     private String fullName;
     private String nationalId;

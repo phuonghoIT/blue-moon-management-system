@@ -96,6 +96,33 @@
   gap: 18px;
 }
 
+.auth-field {
+  display: grid;
+  gap: 8px;
+  color: #66736f;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.auth-field input,
+.auth-field select {
+  width: 100%;
+  height: 48px;
+  box-sizing: border-box;
+  border: 1px solid #dbe3df;
+  border-radius: 8px;
+  background: #fff;
+  padding: 0 12px;
+  color: #17221f;
+  font: inherit;
+}
+
+.auth-field input:focus,
+.auth-field select:focus {
+  outline: 2px solid rgba(23, 55, 47, 0.14);
+  border-color: #17372f;
+}
+
 .auth-text-button {
   border: 0;
   background: transparent;
@@ -270,8 +297,17 @@
   line-height: 1.5;
 }
 
+.auth-page.account-page {
+  grid-template-columns: 230px minmax(0, 1fr);
+}
+
+.auth-page.account-page .auth-panel {
+  min-height: 100vh;
+}
+
 @media (max-width: 980px) {
-  .auth-page {
+  .auth-page,
+  .auth-page.account-page {
     grid-template-columns: 1fr;
   }
 
