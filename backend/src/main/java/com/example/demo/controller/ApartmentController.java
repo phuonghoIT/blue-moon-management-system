@@ -33,7 +33,7 @@ public class ApartmentController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('MANAGER', 'ACCOUNTANT', 'CASHIER')")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<List<ApartmentResponseDTO>> getAllApartments() {
         List<ApartmentResponseDTO> result = apartmentService.getAllApartments();
         return ResponseEntity.ok(result);
@@ -41,7 +41,7 @@ public class ApartmentController {
 
  
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('MANAGER', 'ACCOUNTANT', 'CASHIER')")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<ApartmentResponseDTO> getApartment(@PathVariable Long id) {
         ApartmentResponseDTO result = apartmentService.getApartment(id);
         return ResponseEntity.ok(result);

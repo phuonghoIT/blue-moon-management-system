@@ -89,7 +89,7 @@ export default function AuthPage({ onLogin }) {
         setAccount({ username: data.username, role: data.role })
         setForm({ username: form.username, password: '' })
         setMessage({ type: 'success', text: 'Đăng nhập thành công.' })
-        onLogin?.()
+        onLogin?.(data.role)
       }
     } catch (error) {
       const text = error.response?.data?.message

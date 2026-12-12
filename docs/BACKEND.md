@@ -120,7 +120,7 @@ Enum:
 
 ### Tai khoan
 
-Entity `User` map toi `app_users`, gom `username` unique, `passwordHash`, lien ket mot-mot tuy chon toi `People`, `role`, `active`, `createdAt` va `updatedAt`. Cac role la `MANAGER`, `ACCOUNTANT`, `CASHIER`, `RESIDENT`. Chi hash BCrypt duoc luu, khong luu mat khau goc.
+Entity `User` map toi `app_users`, gom `username` unique, `passwordHash`, lien ket mot-mot tuy chon toi `People`, `role`, `active`, `createdAt` va `updatedAt`. Source hien chi cho phep hai role `MANAGER` (quản trị) va `RESIDENT` (người dân). Chi hash BCrypt duoc luu, khong luu mat khau goc.
 
 ### Danh muc va don gia
 
@@ -256,7 +256,7 @@ Base path: `/api/contributions`
 | `GET`   | `/api/contributions/{id}`                             | Lay chi tiet khoan dong gop                                       |
 | `PATCH` | `/api/contributions/{id}/status`                      | Cap nhat trang thai                                               |
 
-Các endpoint campaign yêu cầu đăng nhập; tạo/cập nhật campaign giới hạn `MANAGER` hoặc `ACCOUNTANT`. API contributions tổng quát giới hạn `MANAGER`, `ACCOUNTANT`, `CASHIER`; cư dân chỉ dùng `/api/contributions/mine` để xem khoản đóng góp thuộc căn hộ đang cư trú.
+Các endpoint campaign yêu cầu đăng nhập; tạo/cập nhật campaign chỉ dành cho `MANAGER`. API contributions tổng quát chỉ dành cho `MANAGER`; cư dân chỉ dùng `/api/contributions/mine` để xem khoản đóng góp thuộc căn hộ đang cư trú.
 
 ### Dang nhap va JWT (PBI-09/10)
 
@@ -278,22 +278,21 @@ Tạo account nhận `username`, `password`, `role`, và `personId` tùy chọn.
 
 ### Ma trận quyền hiện hành
 
-| Chức năng | MANAGER | ACCOUNTANT | CASHIER | RESIDENT |
-|---|---|---|---|---|
-| Login | Có | Có | Có | Có |
-| Tạo account | Có | Không | Không | Không |
-| Đổi mật khẩu của mình | Có | Có | Có | Có |
-| Đọc danh sách/chi tiết căn hộ | Có | Có | Có | Không |
-| Tạo/sửa/xóa căn hộ | Có | Không | Không | Không |
-| Đọc danh sách/chi tiết cư dân | Có | Có | Có | Không |
-| Tạo/sửa/xóa cư trú | Có | Không | Không | Không |
-| Đọc cư trú của chính mình | Không áp dụng | Không áp dụng | Không áp dụng | Có, qua `/api/residents/me` |
-| Đọc campaign | Có | Có | Có | Có |
-| Tạo/đổi trạng thái campaign | Có | Có | Không | Không |
-| Quản lý contributions | Có | Có | Có | Không |
-| Đọc contributions thuộc hộ mình | Không áp dụng | Không áp dụng | Không áp dụng | Có, qua `/api/contributions/mine` |
-| Đọc fee config | Người dùng đã xác thực | Người dùng đã xác thực | Người dùng đã xác thực | Người dùng đã xác thực |
-| Tạo fee config | Không | Có | Không | Không |
+| Chức năng | MANAGER | RESIDENT |
+|---|---|---|
+| Login | Có | Có |
+| Tạo account | Có | Không |
+| Đổi mật khẩu của mình | Có | Có |
+| Đọc và quản lý căn hộ | Có | Không |
+| Đọc danh sách/chi tiết cư dân | Có | Không |
+| Tạo/sửa/xóa cư trú | Có | Không |
+| Đọc cư trú của chính mình | Không áp dụng | Có, qua `/api/residents/me` |
+| Đọc campaign | Có | Có |
+| Tạo/đổi trạng thái campaign | Có | Không |
+| Quản lý contributions tổng quát | Có | Không |
+| Đọc contributions thuộc hộ mình | Không áp dụng | Có, qua `/api/contributions/mine` |
+| Đọc fee config | Có | Có |
+| Tạo fee config | Có | Không |
 
 `SecurityConfig` chỉ để public `POST /api/auth/login` và CORS preflight `OPTIONS`; tất cả request khác cần Bearer JWT. Các endpoint có `@PreAuthorize` áp role cụ thể như bảng trên. Dữ liệu cư dân không thể tra cứu bằng cách gửi `apartmentId` tùy ý với role `RESIDENT`; service lấy person/apartment từ account hiện tại.
 
@@ -366,6 +365,8 @@ Trong `application.properties`:
 
 Spring Security stateless, mặc định yêu cầu xác thực và chỉ cho login/preflight public. Method authorization giới hạn vai trò trên các endpoint nghiệp vụ. Cư dân chỉ đọc hồ sơ cư trú và contributions thuộc các residency hiện hành gắn với `User.person`; chưa có API hóa đơn/thanh toán để áp dụng quyền dữ liệu cho các phần đó.
 
+Nếu database đã có account `ACCOUNTANT` hoặc `CASHIER`, chạy script một lần `backend/src/main/resources/db/manual/20261212_migrate_to_two_roles.sql` trước khi deploy source enum hai role; script chuyển các account này thành `MANAGER`.
+
 Thong tin ket noi va secrets nen duoc quan ly qua environment variables hoac secret store theo tung moi truong; khong nen dung credentials mac dinh trong Compose cho production.
 
 ## 9. Cac diem chua hoan thien
@@ -374,7 +375,7 @@ Thong tin ket noi va secrets nen duoc quan ly qua environment variables hoac sec
 - **EP-02 - Danh muc khoan thu:** Da co entity/repository/API cau hinh phi dich vu va phi quan ly theo m2, lich su don gia va audit log (PBI-03). Da co API campaign/contribution (PBI-04); chua co luong thanh toan thuc te cho cac khoan nay.
 - **EP-03 - Lap hoa don va thu phi:** Chua co lap bang ke dinh ky, ghi nhan thanh toan, cap nhat cong no hoac xuat/in bien lai.
 - **EP-04 - Tra cuu va bao cao:** Chua co API tra cuu lich su phi, danh sach ho no, thong ke thu chi hay ket xuat Excel/PDF.
-- **EP-05 - Tài khoản:** Đã có login, manager-provisioned account creation, đổi mật khẩu BCrypt, JWT và role checks. Chưa có refresh token hoặc revoke access token tức thời.
+- **EP-05 - Tài khoản:** Đã có login, manager-provisioned account creation, đổi mật khẩu BCrypt, JWT và hai role `MANAGER`/`RESIDENT`. Chưa có refresh token hoặc revoke access token tức thời.
 - **NFR-01 - Bảo mật:** URL mặc định yêu cầu xác thực; controller dùng role checks. Cư dân chỉ truy cập dữ liệu của mình qua endpoint `/me` và `/mine`. Chưa có authorization cho invoice/payment vì các module này chưa triển khai.
 - **NFR-02 - Hieu nang:** Chua co kiem thu/xac nhan muc tieu tim kiem va nap bang ke duoi 3 giay voi 10.000 ban ghi.
 - **NFR-03 - Audit Trail:** Da co `AuditLog` va ghi nhat ky thay doi cau hinh phi; chua co audit trail day du cho cu tru, tai khoan, hoa don va thanh toan. Endpoint fee config hien gui actor mac dinh `system`, chua gan danh tinh user that vao log.
