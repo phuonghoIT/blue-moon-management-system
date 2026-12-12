@@ -1,0 +1,46 @@
+package com.example.demo.controller;
+
+import com.example.demo.dto.FinancialReportResponseDTO;
+import com.example.demo.service.FinancialReportService;
+import com.example.demo.service.ResidentExportPdfService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+
+@RestController
+@RequestMapping("/api/reports")
+@RequiredArgsConstructor
+@PreAuthorize("hasRole('MANAGER')")
+public class ReportController {
+
+    private final FinancialReportService financialReportService;
+    private final ResidentExportPdfService residentExportPdfService;
+
+    @GetMapping("/financial")
+    public ResponseEntity<FinancialReportResponseDTO> getFinancialReport(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) {
+        return ResponseEntity.ok(financialReportService.getReport(fromDate, toDate));
+    }
+
+    @GetMapping(value = "/residents/export.pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> exportResidentsPdf() {
+        byte[] pdf = residentExportPdfService.exportCurrentResidents();
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename("danh-sach-nhan-khau.pdf", StandardCharsets.UTF_8).build().toString())
+                .body(pdf);
+    }
+}

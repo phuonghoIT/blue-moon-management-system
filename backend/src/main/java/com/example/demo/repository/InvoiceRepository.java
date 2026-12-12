@@ -1,6 +1,7 @@
 package com.example.demo.repository;
 
 import com.example.demo.entity.Invoice;
+import com.example.demo.entity.InvoiceStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -40,11 +41,31 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
             where (:year is null or i.billingYear = :year)
               and (:month is null or i.billingMonth = :month)
               and (:apartmentId is null or i.apartment.id = :apartmentId)
+                                                        and (:status is null or
+                                                                         (:status = com.example.demo.entity.InvoiceStatus.UNPAID and
+                                                                                coalesce((select sum(pa.amount) from PaymentAllocation pa
+                                                                                                                        where pa.invoice = i and pa.payment.status = com.example.demo.entity.PaymentStatus.CONFIRMED), 0) = 0) or
+                                                                         (:status = com.example.demo.entity.InvoiceStatus.PARTIAL and
+                                                                                coalesce((select sum(pa.amount) from PaymentAllocation pa
+                                                                                                                        where pa.invoice = i and pa.payment.status = com.example.demo.entity.PaymentStatus.CONFIRMED), 0) > 0 and
+                                                                                coalesce((select sum(line.amount) from InvoiceLine line where line.invoice = i), 0) >
+                                                                                coalesce((select sum(pa.amount) from PaymentAllocation pa
+                                                                                                                        where pa.invoice = i and pa.payment.status = com.example.demo.entity.PaymentStatus.CONFIRMED), 0)) or
+                                                                         (:status = com.example.demo.entity.InvoiceStatus.PAID and
+                                                                                coalesce((select sum(pa.amount) from PaymentAllocation pa
+                                                                                                                        where pa.invoice = i and pa.payment.status = com.example.demo.entity.PaymentStatus.CONFIRMED), 0) >=
+                                                                          coalesce((select sum(line.amount) from InvoiceLine line where line.invoice = i), 0)))
+                                                                  and (:outstandingOnly = false or
+                                                                         coalesce((select sum(pa.amount) from PaymentAllocation pa
+                                                                                     where pa.invoice = i and pa.payment.status = com.example.demo.entity.PaymentStatus.CONFIRMED), 0) <
+                                                                         coalesce((select sum(line.amount) from InvoiceLine line where line.invoice = i), 0))
             order by i.billingYear desc, i.billingMonth desc, i.apartment.roomNumber asc
             """)
     Page<Invoice> findFiltered(@Param("year") Integer year,
                                @Param("month") Integer month,
                                @Param("apartmentId") Long apartmentId,
+                                                                                                                         @Param("status") InvoiceStatus status,
+                               @Param("outstandingOnly") boolean outstandingOnly,
                                Pageable pageable);
 
     @EntityGraph(attributePaths = "apartment")
@@ -53,11 +74,31 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
             where i.apartment.id in :apartmentIds
               and (:year is null or i.billingYear = :year)
               and (:month is null or i.billingMonth = :month)
+                                                        and (:status is null or
+                                                                         (:status = com.example.demo.entity.InvoiceStatus.UNPAID and
+                                                                                coalesce((select sum(pa.amount) from PaymentAllocation pa
+                                                                                                                        where pa.invoice = i and pa.payment.status = com.example.demo.entity.PaymentStatus.CONFIRMED), 0) = 0) or
+                                                                         (:status = com.example.demo.entity.InvoiceStatus.PARTIAL and
+                                                                                coalesce((select sum(pa.amount) from PaymentAllocation pa
+                                                                                                                        where pa.invoice = i and pa.payment.status = com.example.demo.entity.PaymentStatus.CONFIRMED), 0) > 0 and
+                                                                                coalesce((select sum(line.amount) from InvoiceLine line where line.invoice = i), 0) >
+                                                                                coalesce((select sum(pa.amount) from PaymentAllocation pa
+                                                                                                                        where pa.invoice = i and pa.payment.status = com.example.demo.entity.PaymentStatus.CONFIRMED), 0)) or
+                                                                         (:status = com.example.demo.entity.InvoiceStatus.PAID and
+                                                                                coalesce((select sum(pa.amount) from PaymentAllocation pa
+                                                                                                                        where pa.invoice = i and pa.payment.status = com.example.demo.entity.PaymentStatus.CONFIRMED), 0) >=
+                                                                          coalesce((select sum(line.amount) from InvoiceLine line where line.invoice = i), 0)))
+                                                                  and (:outstandingOnly = false or
+                                                                         coalesce((select sum(pa.amount) from PaymentAllocation pa
+                                                                                     where pa.invoice = i and pa.payment.status = com.example.demo.entity.PaymentStatus.CONFIRMED), 0) <
+                                                                         coalesce((select sum(line.amount) from InvoiceLine line where line.invoice = i), 0))
             order by i.billingYear desc, i.billingMonth desc, i.apartment.roomNumber asc
             """)
     Page<Invoice> findMineFiltered(@Param("apartmentIds") Collection<Long> apartmentIds,
                                    @Param("year") Integer year,
                                    @Param("month") Integer month,
+                                                                                                                                         @Param("status") InvoiceStatus status,
+                                   @Param("outstandingOnly") boolean outstandingOnly,
                                    Pageable pageable);
 
     @EntityGraph(attributePaths = {"apartment", "lines", "lines.feeType"})

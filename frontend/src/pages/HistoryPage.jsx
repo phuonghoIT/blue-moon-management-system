@@ -34,6 +34,7 @@ export default function HistoryPage({ onLogout, onNavigate }) {
     apartmentId: '',
     fromDate: '',
     toDate: '',
+    status: '',
   })
   const [invoices, setInvoices] = useState([])
   const [payments, setPayments] = useState([])
@@ -43,14 +44,18 @@ export default function HistoryPage({ onLogout, onNavigate }) {
   const [paymentPage, setPaymentPage] = useState(0)
   const [pageInfo, setPageInfo] = useState({ totalPages: 0, page: 0 })
 
-  const loadInvoices = async (page = 0) => {
-    setLoading(true)
-    setMessage(null)
+  const loadInvoices = async (page = 0, initial = false) => {
+    if (!initial) {
+      setLoading(true)
+      setMessage(null)
+    }
     try {
       const data = isResident
         ? await getMyInvoices({
             year: filters.year ? Number(filters.year) : undefined,
             month: filters.month ? Number(filters.month) : undefined,
+            status: tab === 'invoices' ? filters.status || undefined : undefined,
+            outstandingOnly: tab === 'debt',
             page,
             size: 20,
           })
@@ -58,6 +63,8 @@ export default function HistoryPage({ onLogout, onNavigate }) {
             year: filters.year ? Number(filters.year) : undefined,
             month: filters.month ? Number(filters.month) : undefined,
             apartmentId: filters.apartmentId ? Number(filters.apartmentId) : undefined,
+            status: tab === 'invoices' ? filters.status || undefined : undefined,
+            outstandingOnly: tab === 'debt',
             page,
             size: 20,
           })
@@ -106,9 +113,35 @@ export default function HistoryPage({ onLogout, onNavigate }) {
   }
 
   useEffect(() => {
-    loadInvoices(0)
-    if (!isResident) getApartments().then(setApartments).catch(() => setApartments([]))
-  }, [])
+    let cancelled = false
+    const loadInitialData = async () => {
+      try {
+        const [invoiceData, apartmentData] = await Promise.all([
+          isResident
+            ? getMyInvoices({ page: 0, size: 20 })
+            : getInvoices({ page: 0, size: 20 }),
+          isResident ? Promise.resolve([]) : getApartments(),
+        ])
+        if (!cancelled) {
+          setInvoices(invoiceData.content || [])
+          setInvoicePage(invoiceData.page || 0)
+          setPageInfo({ page: invoiceData.page || 0, totalPages: invoiceData.totalPages || 0 })
+          setApartments(apartmentData)
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setMessage({
+            type: 'error',
+            text: error.response?.data?.message || 'Không thể tải lịch sử hóa đơn.',
+          })
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    void loadInitialData()
+    return () => { cancelled = true }
+  }, [isResident])
 
   const debtInvoices = useMemo(
     () => invoices.filter((invoice) => invoice.status !== 'PAID'),
@@ -158,6 +191,7 @@ export default function HistoryPage({ onLogout, onNavigate }) {
           {!isResident && <button type="button" onClick={() => onNavigate?.('fees')}>Khoản thu</button>}
           {!isResident && <button type="button" onClick={() => onNavigate?.('campaigns')}>Quỹ đóng góp</button>}
           <button type="button" className="active">Tra cứu lịch sử</button>
+          {!isResident && <button type="button" onClick={() => onNavigate?.('finance')}>Báo cáo tài chính</button>}
           <button type="button" onClick={() => onNavigate?.('account')}>Tài khoản</button>
         </nav>
         <button type="button" className="history-logout" onClick={handleLogout}>Đăng xuất</button>
@@ -196,6 +230,18 @@ export default function HistoryPage({ onLogout, onNavigate }) {
                 ))}
               </select>
             </>
+          )}
+          {tab === 'invoices' && (
+            <select
+              value={filters.status}
+              onChange={(event) => setFilters({ ...filters, status: event.target.value })}
+              aria-label="Lọc trạng thái hóa đơn"
+            >
+              <option value="">Mọi trạng thái</option>
+              <option value="UNPAID">Chưa thanh toán</option>
+              <option value="PARTIAL">Thanh toán một phần</option>
+              <option value="PAID">Đã thanh toán</option>
+            </select>
           )}
           {!isResident && tab !== 'payments' && (
             <select value={filters.apartmentId} onChange={(event) => setFilters({ ...filters, apartmentId: event.target.value })}>

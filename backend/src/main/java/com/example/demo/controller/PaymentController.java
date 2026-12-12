@@ -38,13 +38,13 @@ public class PaymentController {
     private final PaymentService paymentService;
 
     @GetMapping("/apartments/{apartmentId}/payable-items")
-    @PreAuthorize("hasAnyRole('CASHIER', 'ACCOUNTANT', 'MANAGER')")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<PayableItemsResponseDTO> getPayableItems(@PathVariable Long apartmentId) {
         return ResponseEntity.ok(paymentService.getPayableItems(apartmentId));
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('CASHIER', 'ACCOUNTANT', 'MANAGER')")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<PaymentResponseDTO> createPayment(
             @Valid @RequestBody CreatePaymentRequestDTO request,
             Authentication authentication) {
@@ -53,7 +53,7 @@ public class PaymentController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('CASHIER', 'ACCOUNTANT', 'MANAGER')")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<PageResponse<PaymentResponseDTO>> getPayments(
             @RequestParam(required = false) Long apartmentId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
@@ -64,13 +64,13 @@ public class PaymentController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('CASHIER', 'ACCOUNTANT', 'MANAGER')")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<PaymentResponseDTO> getPaymentById(@PathVariable Long id) {
         return ResponseEntity.ok(paymentService.getPaymentById(id));
     }
 
     @GetMapping("/{id}/receipt/pdf")
-    @PreAuthorize("hasAnyRole('CASHIER', 'ACCOUNTANT', 'MANAGER')")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<byte[]> exportReceiptPdf(
             @PathVariable Long id,
             @RequestParam(defaultValue = "false") boolean download) {

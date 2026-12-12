@@ -1,6 +1,6 @@
 # Ma trận phân quyền hiện tại
 
-_Cập nhật theo source code ngày 2026-12-10._
+_Cập nhật theo source code ngày 2026-12-12._
 
 Tài liệu này mô tả quyền đang được enforce trong backend, không phải ma trận mục tiêu cho các chức năng chưa triển khai.
 
@@ -32,6 +32,12 @@ Tài liệu này mô tả quyền đang được enforce trong backend, không p
 | `GET /api/contributions/mine` | Không áp dụng | Có |
 | Đọc fee config hiện hành/lịch sử | Có | Có |
 | Tạo fee config | Có | Không |
+| Lập và tra cứu hóa đơn toàn hệ thống | Có | Không |
+| Tra cứu hóa đơn của hộ mình | Không áp dụng | Có |
+| Ghi nhận/tra cứu thanh toán và xuất biên lai toàn hệ thống | Có | Không |
+| Tra cứu thanh toán/biên lai của hộ mình | Không áp dụng | Có |
+| Lọc hóa đơn theo kỳ, căn hộ, trạng thái/còn nợ | Có | Chỉ dữ liệu hộ mình |
+| Ghi nhận khoản chi, xem báo cáo thu chi, xuất danh sách nhân khẩu PDF | Có | Không |
 
 ## Quy tắc dữ liệu của cư dân
 
@@ -43,14 +49,12 @@ Các endpoint đọc danh sách/chi tiết cư dân, căn hộ hoặc contributi
 
 - `GET /api/campaigns` và `GET /api/campaigns/{id}` không có giới hạn role riêng; chúng yêu cầu đăng nhập và cho cả hai role truy cập.
 - Các endpoint đọc fee config cũng cho cả hai role đã xác thực truy cập. `POST /api/fee-configs` chỉ cho `MANAGER`.
+- Các endpoint lập hóa đơn, thu tiền, truy vấn toàn hệ thống, ghi nhận khoản chi và báo cáo chỉ dành cho `MANAGER`.
+- `RESIDENT` chỉ dùng các endpoint `/mine` để tra cứu hóa đơn, thanh toán và biên lai thuộc căn hộ đang cư trú; danh sách/export nhân khẩu và báo cáo thu chi không mở cho cư dân.
 - Tạo account role `RESIDENT` bắt buộc có `personId`; account `MANAGER` có thể không gắn hồ sơ người.
 - Account `MANAGER` đầu tiên cần được provision ngoài public API theo quy trình quản trị an toàn.
 - Trước khi chạy source với enum hai role trên database cũ, chạy `backend/src/main/resources/db/manual/20261212_migrate_to_two_roles.sql`; script chuyển role `ACCOUNTANT` và `CASHIER` thành `MANAGER`.
 - Token access chưa bị thu hồi tức thì sau khi đổi mật khẩu; token đã phát hành còn hiệu lực đến thời điểm hết hạn nếu account vẫn active và role không đổi.
-
-## Ngoài phạm vi ma trận hiện tại
-
-Backend chưa có API hóa đơn, thanh toán/biên lai, báo cáo, export hoặc truy vấn công nợ. Vì vậy chưa có quyền role được enforce cho các chức năng đó.
 
 ## Nguồn kiểm chứng trong code
 
@@ -61,4 +65,8 @@ Backend chưa có API hóa đơn, thanh toán/biên lai, báo cáo, export hoặ
 - `backend/src/main/java/com/example/demo/controller/FeeConfigController.java`
 - `backend/src/main/java/com/example/demo/controller/CampaignController.java`
 - `backend/src/main/java/com/example/demo/controller/ContributionController.java`
+- `backend/src/main/java/com/example/demo/controller/InvoiceController.java`
+- `backend/src/main/java/com/example/demo/controller/PaymentController.java`
+- `backend/src/main/java/com/example/demo/controller/ExpenseController.java`
+- `backend/src/main/java/com/example/demo/controller/ReportController.java`
 - `backend/src/main/java/com/example/demo/security/JwtAuthenticationFilter.java`

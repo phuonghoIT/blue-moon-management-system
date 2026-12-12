@@ -102,9 +102,9 @@ Khong gui token trong URL, khong ghi token vao log, va khong chia se token. Khi 
 4. Neu hop le, server tao JWT co `sub`, role va `exp`.
 5. Response tra access token, loai token, thoi han va thong tin profile an toan; khong tra password/hash.
 
-Project da co `UserService.login(UserLoginRequestDTO)` va `UserLoginResponseDTO`, nhung **chua co controller/API HTTP de goi service**. Vi vay chua the dang nhap qua REST API cho den khi co `AuthController`/endpoint va tai khoan da duoc provision.
+Project da co `AuthController` va endpoint `POST /api/auth/login` goi `UserService.login`; tai khoan manager dau tien can duoc provision theo quy trinh quan tri an toan.
 
-Request minh hoa cho endpoint sau nay, khong phai endpoint hien da ton tai:
+Request minh hoa cho endpoint hien co:
 
 ```http
 POST /api/auth/login
@@ -160,13 +160,13 @@ public ResponseEntity<?> updateFee(...) { ... }
 
 `SecurityConfig` chi cho public `POST /api/auth/login` va CORS preflight `OPTIONS`; cac request khac can JWT hop le. Method security ap dung role rules tren cac API nghiep vu.
 
-Hien tai `FeeConfigController` co cac quy tac:
+Các quy tắc hiện hành:
 
-- `GET /api/fee-configs/current`: can authenticated user.
-- `GET /api/fee-configs/history`: can authenticated user.
-- `POST /api/fee-configs`: can role `MANAGER`.
+- Invoice/payment/report/expense management endpoints: chi role `MANAGER`.
+- `/api/invoices/mine`, `/api/payments/mine` va resident receipt endpoints: chi role `RESIDENT`, du lieu duoc gioi han theo residency hien hanh.
+- `/api/fee-configs/current` va `/api/fee-configs/history`: authenticated user; `POST /api/fee-configs`: `MANAGER`.
 
-Role hien hanh chi gom `MANAGER` va `RESIDENT`. Cac controller apartment, resident, campaign va contribution co method authorization; `RESIDENT` chi doc du lieu cua minh qua `/api/residents/me` va `/api/contributions/mine`. Day la implementation development cua project, van can test regression cho moi API moi them.
+Role hien hanh chi gom `MANAGER` va `RESIDENT`. Cac thao tac ke toan/thu quy duoc thuc hien boi `MANAGER`, khong co role `ACCOUNTANT` hay `CASHIER`.
 
 ## 8. Role va ma tran quyen
 
@@ -176,9 +176,10 @@ Enum hien co: `MANAGER`, `RESIDENT`.
 | --------------------------- | ------: | -------: |
 | Quan ly ho so can ho/cu tru | Có | Không |
 | Cau hinh don gia            | Có | Không |
-| Lap bang ke/bao cao cong no | Có | Chi xem du lieu cua ho khi API duoc trien khai |
+| Lap bang ke/bao cao cong no | Có | Chi xem du lieu cua ho |
 | Ghi nhan thu tien           | Có | Không |
 | Quan ly dot dong gop        | Có | Chi xem campaign/contribution cua ho |
+| Ghi nhan khoan chi, bao cao thu chi, export nhan khau | Có | Không |
 
 Quyen cuoi cung phai theo PO/nhom. Ap dung least privilege: mac dinh tu choi, chi mo dung role can thiet. Với REST API, co the dat rule theo URL trong `SecurityFilterChain`, va/hoac `@PreAuthorize` tren method. Kiem tra quyen theo can ho/ho gia dinh phai nam trong service/repository, khong tin `apartmentId` do client gui.
 
@@ -187,7 +188,7 @@ Quyen cuoi cung phai theo PO/nhom. Ap dung least privilege: mac dinh tu choi, ch
 - **401 Unauthorized:** request chua cung cap credential hop le (thieu token, token sai hoac het han). Ten status code co chu “Unauthorized” nhung nghia thuc te la chua xac thuc.
 - **403 Forbidden:** da xac thuc nhung khong du quyen cho thao tac/tai nguyen.
 
-Voi Spring Security, can cau hinh `AuthenticationEntryPoint` cho 401 va `AccessDeniedHandler` cho 403 neu muon response JSON dong bo voi `ErrorResponse`. Hien tai `GlobalExceptionHandler` co comment ve viec nay nhung `SecurityConfig` chua cau hinh hai handler.
+`SecurityConfig` cau hinh `AuthenticationEntryPoint` tra JSON 401 va `AccessDeniedHandler` tra JSON 403. Response security tach rieng voi `ErrorResponse` cua exception nghiep vu.
 
 ## 10. Secret, CORS va cac rui ro van hanh
 
@@ -206,7 +207,7 @@ Rui ro/cau hinh can nho:
 - Khong log Authorization header, password, JWT, password hash hoac secret.
 - Login chua co rate limiting/lockout; can can nhac chong brute force va theo doi dang nhap that bai.
 - Chua co refresh token hay thu hoi access token. Logout phia client chi xoa token, khong huy token da phat hanh tren server.
-- Filter hien xac thuc chu ky/han va lay role tu token, nhung khong doc lai tai khoan tu DB moi request. Neu tai khoan bi vo hieu hoa hoac role thay doi sau login, token cu van co the hoat dong voi role cu den khi het han.
+- Filter xac thuc chu ky/han va doc lai tai khoan tu DB moi request; account inactive hoac role trong token khong con khop se bi tu choi.
 - Tat CSRF chi phu hop voi API stateless dung Bearer token trong Authorization header; khong dua token vao cookie tu dong gui neu chua danh gia CSRF.
 
 ## 11. Trinh tu trien khai PBI-09/10
@@ -237,7 +238,7 @@ Rui ro/cau hinh can nho:
 
 Da co: entity `User`/`UserRole` voi hai role `MANAGER`/`RESIDENT`, BCrypt encoder, endpoint login/doi mat khau/tao account do manager cap, JWT, Bearer filter, stateless SecurityConfig, method security va resident self-service endpoints.
 
-Chua co: refresh/revoke token tức thì va authorization cho invoice/payment/report vì các module đó chưa được triển khai. Account cũ mang role `ACCOUNTANT`/`CASHIER` cần được migrate thành `MANAGER` bằng script manual trong backend resources trước khi chạy source mới.
+Chua co: refresh/revoke token tuc thi. API invoice/payment/report da co role rules; chi co `MANAGER` va `RESIDENT`. Script migration manual chuyen account cu `ACCOUNTANT`/`CASHIER` sang `MANAGER` neu database cu con cac role nay.
 
 File code nen doc cung:
 

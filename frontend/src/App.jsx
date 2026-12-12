@@ -4,6 +4,8 @@ import ResidentPage from './pages/ResidentPage.jsx'
 import ApartmentPage from './pages/ApartmentPage.jsx'
 import FeeConfigPage from './pages/FeeConfigPage.jsx'
 import CampaignPage from './pages/CampaignPage.jsx'
+import HistoryPage from './pages/HistoryPage.jsx'
+import FinancePage from './pages/FinancePage.jsx'
 import './App.css'
 
 function getStoredToken() {
@@ -21,7 +23,7 @@ function App() {
 
   const navigateByRole = (nextPage) => {
     const role = getStoredRole()
-    if (role === 'RESIDENT' && ['apartments', 'fees', 'campaigns'].includes(nextPage)) {
+    if (role === 'RESIDENT' && ['apartments', 'fees', 'campaigns', 'finance'].includes(nextPage)) {
       setPage('residents')
       return
     }
@@ -34,7 +36,7 @@ function App() {
   }
 
   if (authenticated) {
-    if (getStoredRole() === 'RESIDENT' && page !== 'account') {
+    if (getStoredRole() === 'RESIDENT' && !['account', 'history'].includes(page)) {
       return <ResidentPage
         onNavigate={navigateByRole}
         onLogout={() => setAuthenticated(false)}
@@ -45,6 +47,18 @@ function App() {
         onLogin={() => setAuthenticated(true)}
         onLogout={() => setAuthenticated(false)}
         onNavigate={navigateByRole}
+      />
+    }
+    if (page === 'history') {
+      return <HistoryPage
+        onNavigate={navigateByRole}
+        onLogout={() => setAuthenticated(false)}
+      />
+    }
+    if (page === 'finance' && getStoredRole() === 'MANAGER') {
+      return <FinancePage
+        onNavigate={navigateByRole}
+        onLogout={() => setAuthenticated(false)}
       />
     }
     if (page === 'fees' && getStoredRole() === 'MANAGER') {
