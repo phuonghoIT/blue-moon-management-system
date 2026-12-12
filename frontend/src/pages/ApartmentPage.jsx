@@ -138,6 +138,7 @@ export default function ApartmentPage({ onLogout, onNavigate }) {
           <button type="button" onClick={() => onNavigate?.('fees')}>Khoản thu</button>
           <button type="button" onClick={() => onNavigate?.('finance')}>Báo cáo tài chính</button>
           {canManage && <button type="button" onClick={() => onNavigate?.('campaigns')}>Quỹ đóng góp</button>}
+          {canManage && <button type="button" onClick={() => onNavigate?.('account')}>Tài khoản</button>}
         </nav>
         <button type="button" className="apartment-logout" onClick={handleLogout}>Đăng xuất</button>
       </aside>
