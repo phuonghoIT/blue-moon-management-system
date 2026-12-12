@@ -1,0 +1,35 @@
+/* Phần "Khoản đóng góp" trong trang Quỹ đóng góp. Dùng chung bảng, modal, thông báo từ campaigns.css. */
+.contribution-section { margin-top: 32px; }
+.contribution-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.contribution-header p { margin: 0; color: #718079; font-size: 12px; font-weight: 800; letter-spacing: .16em; }
+.contribution-header h2 { margin: 4px 0 0; color: #17372f; font-size: 24px; }
+.contribution-add { padding: 0 16px; }
+.contribution-add:disabled, .contribution-modal .campaign-save:disabled { opacity: .45; cursor: not-allowed; }
+
+.contribution-filters { display: grid; grid-template-columns: repeat(2, minmax(180px, 280px)); gap: 12px; margin-bottom: 14px; }
+.contribution-filters select,
+.contribution-modal .campaign-form-grid select { height: 44px; width: 100%; border: 1px solid #dbe4df; border-radius: 8px; background: white; color: #1c2a25; padding: 0 10px; font: inherit; }
+.contribution-hint { margin: 0 0 14px; color: #9a6b24; font-size: 13px; }
+
+.contribution-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.contribution-stats div { display: grid; gap: 6px; border: 1px solid #e1e8e4; border-radius: 12px; background: white; padding: 14px 16px; }
+.contribution-stats span { color: #718079; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+.contribution-stats strong { color: #17372f; font-size: 20px; }
+
+.contribution-status { border-radius: 999px; padding: 5px 8px; font-size: 11px; white-space: nowrap; }
+.contribution-status.paid { background: #edf4ef; color: #557763; }
+.contribution-status.pending, .contribution-status.partial { background: #fff3df; color: #9a6b24; }
+.contribution-status.cancelled { background: #fdeeee; color: #a45c58; }
+
+.contribution-nowrap, .contribution-actions { white-space: nowrap; }
+.contribution-muted { color: #9aa6a1; }
+.contribution-link, .contribution-danger { border: 0; background: transparent; font-weight: 800; padding: 0; margin-right: 12px; }
+.contribution-link { color: #557763; }
+.contribution-danger { color: #b85a54; }
+
+.contribution-modal-subtitle { margin: -10px 0 16px; color: #718079; font-size: 14px; }
+
+@media (max-width: 620px) {
+  .contribution-header { flex-direction: column; align-items: stretch; }
+  .contribution-filters, .contribution-stats { grid-template-columns: 1fr; }
+}

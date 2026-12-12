@@ -5,6 +5,7 @@ import {
   getCampaigns,
   updateCampaignStatus,
 } from '../api/campaignApi.js'
+import ContributionSection from '../components/ContributionSection.jsx'
 import '../styles/campaigns.css'
 
 const emptyForm = {
@@ -221,6 +222,8 @@ export default function CampaignPage({ onLogout, onNavigate }) {
             </table>
           )}
         </div>
+
+        <ContributionSection campaigns={campaigns} />
       </section>
 
       {modalOpen && (
