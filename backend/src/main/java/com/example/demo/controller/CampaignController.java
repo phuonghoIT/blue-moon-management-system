@@ -39,11 +39,13 @@ public class CampaignController {
 
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('MANAGER', 'RESIDENT')")
     public ResponseEntity<CampaignResponseDTO> getCampaign(@PathVariable Long id) {
         return ResponseEntity.ok(campaignService.getCampaign(id));
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('MANAGER', 'RESIDENT')")
     public ResponseEntity<List<CampaignResponseDTO>> getCampaigns(
             @RequestParam(required = false) CampaignStatus status) {
         return ResponseEntity.ok(campaignService.getCampaigns(status));

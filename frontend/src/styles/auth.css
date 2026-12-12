@@ -229,6 +229,47 @@
   line-height: 1.7;
 }
 
+.role-account-form,
+.role-matrix {
+  display: grid;
+  gap: 12px;
+  border: 1px solid #e1e8e4;
+  border-radius: 12px;
+  background: #fbfcfb;
+  padding: 16px;
+}
+
+.role-account-form h2,
+.role-matrix h2 {
+  margin: 0;
+  color: #17372f;
+  font-size: 18px;
+}
+
+.role-field {
+  display: grid;
+  gap: 7px;
+  color: #35433f;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.role-field select {
+  height: 52px;
+  border: 1px solid #dde4e1;
+  border-radius: 10px;
+  background: #fff;
+  padding: 0 15px;
+  color: #17221f;
+}
+
+.role-matrix p {
+  margin: 0;
+  color: #66736f;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 @media (max-width: 980px) {
   .auth-page {
     grid-template-columns: 1fr;

@@ -1,0 +1,282 @@
+import { useEffect, useMemo, useState } from 'react'
+import { logout } from '../api/authApi.js'
+import {
+  getInvoices,
+  getMyInvoices,
+  getMyPayments,
+  getPayments,
+  openMyReceiptPdf,
+  openReceiptPdf,
+} from '../api/historyApi.js'
+import { getApartments } from '../api/residentApi.js'
+import '../styles/history.css'
+
+function getStorage() {
+  return localStorage.getItem('accessToken') ? localStorage : sessionStorage
+}
+
+const formatMoney = (value) =>
+  value === null || value === undefined
+    ? '—'
+    : new Intl.NumberFormat('vi-VN').format(value) + ' VNĐ'
+
+export default function HistoryPage({ onLogout, onNavigate }) {
+  const storage = getStorage()
+  const role = storage.getItem('role') || ''
+  const username = storage.getItem('username') || ''
+  const isResident = role === 'RESIDENT'
+
+  const [tab, setTab] = useState('debt')
+  const [apartments, setApartments] = useState([])
+  const [filters, setFilters] = useState({
+    year: '',
+    month: '',
+    apartmentId: '',
+    fromDate: '',
+    toDate: '',
+  })
+  const [invoices, setInvoices] = useState([])
+  const [payments, setPayments] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [message, setMessage] = useState(null)
+  const [invoicePage, setInvoicePage] = useState(0)
+  const [paymentPage, setPaymentPage] = useState(0)
+  const [pageInfo, setPageInfo] = useState({ totalPages: 0, page: 0 })
+
+  const loadInvoices = async (page = 0) => {
+    setLoading(true)
+    setMessage(null)
+    try {
+      const data = isResident
+        ? await getMyInvoices({
+            year: filters.year ? Number(filters.year) : undefined,
+            month: filters.month ? Number(filters.month) : undefined,
+            page,
+            size: 20,
+          })
+        : await getInvoices({
+            year: filters.year ? Number(filters.year) : undefined,
+            month: filters.month ? Number(filters.month) : undefined,
+            apartmentId: filters.apartmentId ? Number(filters.apartmentId) : undefined,
+            page,
+            size: 20,
+          })
+      setInvoices(data.content || [])
+      setInvoicePage(data.page || page)
+      setPageInfo({ page: data.page || page, totalPages: data.totalPages || 0 })
+    } catch (error) {
+      setMessage({
+        type: 'error',
+        text: error.response?.data?.message || 'Không thể tải lịch sử hóa đơn.',
+      })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const loadPayments = async (page = 0) => {
+    setLoading(true)
+    setMessage(null)
+    try {
+      const data = isResident
+        ? await getMyPayments({
+            fromDate: filters.fromDate || undefined,
+            toDate: filters.toDate || undefined,
+            page,
+            size: 20,
+          })
+        : await getPayments({
+            apartmentId: filters.apartmentId ? Number(filters.apartmentId) : undefined,
+            fromDate: filters.fromDate || undefined,
+            toDate: filters.toDate || undefined,
+            page,
+            size: 20,
+          })
+      setPayments(data.content || [])
+      setPaymentPage(data.page || page)
+      setPageInfo({ page: data.page || page, totalPages: data.totalPages || 0 })
+    } catch (error) {
+      setMessage({
+        type: 'error',
+        text: error.response?.data?.message || 'Không thể tải lịch sử thanh toán.',
+      })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadInvoices(0)
+    if (!isResident) getApartments().then(setApartments).catch(() => setApartments([]))
+  }, [])
+
+  const debtInvoices = useMemo(
+    () => invoices.filter((invoice) => invoice.status !== 'PAID'),
+    [invoices],
+  )
+
+  const openTab = (nextTab) => {
+    setTab(nextTab)
+    setPageInfo({ page: 0, totalPages: 0 })
+    if (nextTab === 'payments') loadPayments(0)
+    else loadInvoices(0)
+  }
+
+  const openPdf = async (paymentId) => {
+    try {
+      const blob = isResident
+        ? await openMyReceiptPdf(paymentId)
+        : await openReceiptPdf(paymentId)
+      const url = URL.createObjectURL(blob)
+      window.open(url, '_blank', 'noopener,noreferrer')
+      setTimeout(() => URL.revokeObjectURL(url), 60000)
+    } catch (error) {
+      setMessage({
+        type: 'error',
+        text: error.response?.data?.message || 'Không thể mở biên lai PDF.',
+      })
+    }
+  }
+
+  const handleLogout = () => {
+    logout()
+    onLogout?.()
+  }
+
+  const applyFilters = () => {
+    if (tab === 'payments') loadPayments(0)
+    else loadInvoices(0)
+  }
+
+  return (
+    <main className="history-layout">
+      <aside className="history-sidebar">
+        <div className="history-brand">BLUE MOON</div>
+        <nav>
+          {!isResident && <button type="button" onClick={() => onNavigate?.('apartments')}>Căn hộ</button>}
+          <button type="button" onClick={() => onNavigate?.('residents')}>Nhân khẩu</button>
+          {!isResident && <button type="button" onClick={() => onNavigate?.('fees')}>Khoản thu</button>}
+          {!isResident && <button type="button" onClick={() => onNavigate?.('campaigns')}>Quỹ đóng góp</button>}
+          <button type="button" className="active">Tra cứu lịch sử</button>
+          <button type="button" onClick={() => onNavigate?.('account')}>Tài khoản</button>
+        </nav>
+        <button type="button" className="history-logout" onClick={handleLogout}>Đăng xuất</button>
+      </aside>
+
+      <section className="history-content">
+        <header className="history-header">
+          <div>
+            <p>TRA CỨU TÀI CHÍNH</p>
+            <h1>Lịch sử nộp phí</h1>
+          </div>
+          <div className="history-account">{username} · {role}</div>
+        </header>
+
+        <div className="history-tabs">
+          <button type="button" className={tab === 'debt' ? 'active' : ''} onClick={() => openTab('debt')}>Còn nợ</button>
+          <button type="button" className={tab === 'invoices' ? 'active' : ''} onClick={() => openTab('invoices')}>Hóa đơn</button>
+          <button type="button" className={tab === 'payments' ? 'active' : ''} onClick={() => openTab('payments')}>Lịch sử thanh toán</button>
+        </div>
+
+        <div className="history-toolbar">
+          {tab !== 'payments' && (
+            <>
+              <input
+                type="number"
+                min="2000"
+                max="2100"
+                placeholder="Năm"
+                value={filters.year}
+                onChange={(event) => setFilters({ ...filters, year: event.target.value })}
+              />
+              <select value={filters.month} onChange={(event) => setFilters({ ...filters, month: event.target.value })}>
+                <option value="">Tất cả tháng</option>
+                {Array.from({ length: 12 }, (_, index) => index + 1).map((month) => (
+                  <option key={month} value={month}>Tháng {month}</option>
+                ))}
+              </select>
+            </>
+          )}
+          {!isResident && tab !== 'payments' && (
+            <select value={filters.apartmentId} onChange={(event) => setFilters({ ...filters, apartmentId: event.target.value })}>
+              <option value="">Tất cả căn hộ</option>
+              {apartments.map((apartment) => (
+                <option key={apartment.id} value={apartment.id}>{apartment.roomNumber}</option>
+              ))}
+            </select>
+          )}
+          {tab === 'payments' && !isResident && (
+            <select value={filters.apartmentId} onChange={(event) => setFilters({ ...filters, apartmentId: event.target.value })}>
+              <option value="">Tất cả căn hộ</option>
+              {apartments.map((apartment) => (
+                <option key={apartment.id} value={apartment.id}>{apartment.roomNumber}</option>
+              ))}
+            </select>
+          )}
+          {tab === 'payments' && (
+            <>
+              <input type="date" value={filters.fromDate} onChange={(event) => setFilters({ ...filters, fromDate: event.target.value })} />
+              <input type="date" value={filters.toDate} onChange={(event) => setFilters({ ...filters, toDate: event.target.value })} />
+            </>
+          )}
+          <button type="button" className="history-search" onClick={applyFilters}>Tra cứu</button>
+        </div>
+
+        {message && <div className={`history-message ${message.type}`}>{message.text}</div>}
+
+        {loading ? (
+          <p className="history-empty">Đang tải dữ liệu...</p>
+        ) : tab === 'payments' ? (
+          payments.length === 0 ? (
+            <p className="history-empty">Chưa có giao dịch thanh toán.</p>
+          ) : (
+            <div className="history-table-wrap">
+              <table className="history-table">
+                <thead><tr><th>Mã biên lai</th><th>Căn hộ</th><th>Người nộp</th><th>Hình thức</th><th>Số tiền</th><th>Thời gian</th><th>Biên lai</th></tr></thead>
+                <tbody>{payments.map((payment) => (
+                  <tr key={payment.id}>
+                    <td><strong>{payment.receiptNumber}</strong></td>
+                    <td>{payment.roomNumber || payment.apartmentId}</td>
+                    <td>{payment.payerName || '—'}</td>
+                    <td>{payment.paymentMethod === 'CASH' ? 'Tiền mặt' : 'Chuyển khoản'}</td>
+                    <td>{formatMoney(payment.totalAmount)}</td>
+                    <td>{payment.paidAt ? new Date(payment.paidAt).toLocaleString('vi-VN') : '—'}</td>
+                    <td><button type="button" className="history-pdf" onClick={() => openPdf(payment.id)}>PDF</button></td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          )
+        ) : (
+          (tab === 'debt' ? debtInvoices : invoices).length === 0 ? (
+            <p className="history-empty">{tab === 'debt' ? 'Không có khoản phí còn nợ.' : 'Chưa có hóa đơn.'}</p>
+          ) : (
+            <div className="history-table-wrap">
+              <table className="history-table">
+                <thead><tr><th>Căn hộ</th><th>Kỳ thu</th><th>Tổng tiền</th><th>Đã nộp</th><th>Còn nợ</th><th>Trạng thái</th></tr></thead>
+                <tbody>{(tab === 'debt' ? debtInvoices : invoices).map((invoice) => (
+                  <tr key={invoice.id}>
+                    <td><strong>{invoice.roomNumber || invoice.apartmentId}</strong></td>
+                    <td>Tháng {invoice.billingMonth}/{invoice.billingYear}</td>
+                    <td>{formatMoney(invoice.totalAmount)}</td>
+                    <td>{formatMoney(invoice.paidAmount)}</td>
+                    <td>{formatMoney(invoice.remainingAmount)}</td>
+                    <td><span className={`history-status ${String(invoice.status).toLowerCase()}`}>{invoice.status}</span></td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          )
+        )}
+
+        {(tab === 'payments' ? payments.length > 0 : (tab === 'debt' ? debtInvoices.length > 0 : invoices.length > 0)) && (
+          <div className="history-pagination">
+            <button type="button" disabled={pageInfo.page <= 0} onClick={() => tab === 'payments' ? loadPayments(paymentPage - 1) : loadInvoices(invoicePage - 1)}>Trước</button>
+            <span>Trang {pageInfo.page + 1}/{Math.max(pageInfo.totalPages, 1)}</span>
+            <button type="button" disabled={pageInfo.page + 1 >= pageInfo.totalPages} onClick={() => tab === 'payments' ? loadPayments(paymentPage + 1) : loadInvoices(invoicePage + 1)}>Sau</button>
+          </div>
+        )}
+      </section>
+    </main>
+  )
+}

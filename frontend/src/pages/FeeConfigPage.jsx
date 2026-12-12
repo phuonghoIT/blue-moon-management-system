@@ -110,6 +110,8 @@ export default function FeeConfigPage({ onLogout, onNavigate }) {
           <button type="button" onClick={() => onNavigate?.('apartments')}>Căn hộ</button>
           <button type="button" onClick={() => onNavigate?.('residents')}>Nhân khẩu</button>
           <button type="button" className="active">Khoản thu</button>
+          <button type="button" onClick={() => onNavigate?.('campaigns')}>Quỹ đóng góp</button>
+          <button type="button" onClick={() => onNavigate?.('account')}>Tài khoản</button>
         </nav>
         <button type="button" className="fee-logout" onClick={handleLogout}>Đăng xuất</button>
       </aside>
