@@ -3,6 +3,7 @@ package com.example.demo.controller;
 import com.example.demo.dto.FinancialReportResponseDTO;
 import com.example.demo.service.FinancialReportService;
 import com.example.demo.service.ResidentExportPdfService;
+import com.example.demo.service.ResidentExportXlsxService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ContentDisposition;
@@ -26,6 +27,7 @@ public class ReportController {
 
     private final FinancialReportService financialReportService;
     private final ResidentExportPdfService residentExportPdfService;
+    private final ResidentExportXlsxService residentExportXlsxService;
 
     @GetMapping("/financial")
     public ResponseEntity<FinancialReportResponseDTO> getFinancialReport(
@@ -43,4 +45,16 @@ public class ReportController {
                         .filename("danh-sach-nhan-khau.pdf", StandardCharsets.UTF_8).build().toString())
                 .body(pdf);
     }
+
+            @GetMapping(value = "/residents/export.xlsx",
+                produces = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+            public ResponseEntity<byte[]> exportResidentsXlsx() {
+            byte[] xlsx = residentExportXlsxService.exportCurrentResidents();
+            return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                    .filename("danh-sach-nhan-khau.xlsx", StandardCharsets.UTF_8).build().toString())
+                .body(xlsx);
+            }
 }

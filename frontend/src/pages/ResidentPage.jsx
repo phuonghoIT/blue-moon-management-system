@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import AppSidebar from '../components/AppSidebar.jsx'
 import {
   createResident,
@@ -42,7 +42,7 @@ export default function ResidentPage({ onLogout, onNavigate }) {
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState(emptyForm)
 
-  const loadResidents = async (filter) => {
+  const loadResidents = useCallback(async (filter) => {
     setLoading(true)
     try {
       const data = role === 'RESIDENT'
@@ -54,14 +54,17 @@ export default function ResidentPage({ onLogout, onNavigate }) {
     } finally {
       setLoading(false)
     }
-  }
+  }, [role])
 
   useEffect(() => {
-    loadResidents()
-    if (role !== 'RESIDENT') {
-      getApartments().then(setApartments).catch(() => setApartments([]))
+    const loadInitialData = async () => {
+      await loadResidents()
+      if (role !== 'RESIDENT') {
+        getApartments().then(setApartments).catch(() => setApartments([]))
+      }
     }
-  }, [])
+    void loadInitialData()
+  }, [loadResidents, role])
 
   const filteredResidents = useMemo(() => {
     const keyword = search.trim().toLowerCase()
@@ -140,11 +143,6 @@ export default function ResidentPage({ onLogout, onNavigate }) {
   const handleApartmentFilter = (value) => {
     setApartmentId(value)
     loadResidents(value)
-  }
-
-  const handleLogout = () => {
-    logout()
-    onLogout?.()
   }
 
   return (
