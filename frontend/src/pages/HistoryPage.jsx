@@ -171,6 +171,11 @@ export default function HistoryPage({ onLogout, onNavigate }) {
     }
   }
 
+  const handleLogout = () => {
+    logout()
+    onLogout?.()
+  }
+
   const applyFilters = () => {
     if (tab === 'payments') loadPayments(0)
     else loadInvoices(0)

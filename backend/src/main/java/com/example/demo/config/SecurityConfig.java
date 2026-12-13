@@ -31,14 +31,12 @@ public class SecurityConfig {
                     .authenticationEntryPoint((request, response, exception) -> {
                         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                        response.setCharacterEncoding("UTF-8");
                         response.getWriter().write(
                             "{\"error\":\"UNAUTHORIZED\",\"message\":\"Cần đăng nhập\"}");
                     })
                     .accessDeniedHandler((request, response, exception) -> {
                         response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                        response.setCharacterEncoding("UTF-8");
                         response.getWriter().write(
                             "{\"error\":\"FORBIDDEN\",\"message\":\"Bạn không có quyền thực hiện thao tác này\"}");
                     }))

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import AppSidebar from '../components/AppSidebar.jsx'
 import {
   createApartment,
@@ -6,15 +6,7 @@ import {
   getApartments,
   updateApartment,
 } from '../api/apartmentApi.js'
-import { getResidents } from '../api/residentApi.js'
-import {
-  closeOwnership,
-  createOwnership,
-  getOwnerships,
-  transferOwnership,
-} from '../api/ownershipApi.js'
 import '../styles/apartments.css'
-import '../styles/ownership.css'
 
 const emptyForm = {
   roomNumber: '',
@@ -22,8 +14,6 @@ const emptyForm = {
   areaM2: '',
   roomType: 'RESIDENTIAL',
 }
-
-const today = () => new Date().toISOString().slice(0, 10)
 
 function getStorage() {
   return localStorage.getItem('accessToken') ? localStorage : sessionStorage
@@ -42,62 +32,23 @@ export default function ApartmentPage({ onLogout, onNavigate }) {
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState(emptyForm)
-  const [people, setPeople] = useState([])
-  const [ownerships, setOwnerships] = useState([])
-  const [ownershipLoading, setOwnershipLoading] = useState(false)
-  const [ownershipAction, setOwnershipAction] = useState('create')
-  const [ownershipForm, setOwnershipForm] = useState({ apartmentId: '', personId: '', validFrom: today() })
-
-  const loadOwnerships = useCallback(async (apartmentId) => {
-    if (!apartmentId) return
-    setOwnershipLoading(true)
-    try {
-      setOwnerships(await getOwnerships({ apartmentId: Number(apartmentId) }))
-    } catch (error) {
-      setMessage({ type: 'error', text: error.response?.data?.message || 'Không thể tải lịch sử sở hữu.' })
-    } finally {
-      setOwnershipLoading(false)
-    }
-  }, [])
 
   //load apartments
-  const loadApartments = useCallback(async () => {
+  const loadApartments = async () => {
     setLoading(true)
     try {
       const data = await getApartments()
       setApartments(data)
-      setOwnershipForm((current) => {
-        const apartmentId = current.apartmentId || data[0]?.id || ''
-        return { ...current, apartmentId }
-      })
-      const selectedApartmentId = data[0]?.id
-      if (selectedApartmentId) await loadOwnerships(selectedApartmentId)
-    } catch {
+    } catch (error) {
       setApartments([])
       setMessage(null)
     } finally {
       setLoading(false)
     }
-  }, [loadOwnerships])
-
-  useEffect(() => {
-    const loadInitialApartments = async () => {
-      await loadApartments()
-    }
-    void loadInitialApartments()
-  }, [loadApartments])
-
-  const loadPeople = async () => {
-    try {
-      setPeople(await getResidents())
-    } catch {
-      setPeople([])
-    }
   }
 
   useEffect(() => {
-    const loadInitialPeople = async () => { await loadPeople() }
-    void loadInitialPeople()
+    loadApartments()
   }, [])
 
   const filteredApartments = useMemo(() => {
@@ -171,37 +122,9 @@ export default function ApartmentPage({ onLogout, onNavigate }) {
     }
   }
 
-  const submitOwnership = async (event) => {
-    event.preventDefault()
-    setMessage(null)
-    if (!ownershipForm.apartmentId || !ownershipForm.personId || !ownershipForm.validFrom) {
-      setMessage({ type: 'error', text: 'Vui lòng chọn căn hộ, người sở hữu và ngày bắt đầu.' })
-      return
-    }
-    const payload = {
-      apartmentId: Number(ownershipForm.apartmentId),
-      personId: Number(ownershipForm.personId),
-      validFrom: ownershipForm.validFrom,
-    }
-    try {
-      if (ownershipAction === 'transfer') await transferOwnership(payload)
-      else await createOwnership(payload)
-      setMessage({ type: 'success', text: ownershipAction === 'transfer' ? 'Đã chuyển chủ sở hữu.' : 'Đã tạo ownership.' })
-      await loadOwnerships(ownershipForm.apartmentId)
-    } catch (error) {
-      setMessage({ type: 'error', text: error.response?.data?.message || 'Không thể lưu ownership.' })
-    }
-  }
-
-  const closeCurrentOwnership = async (ownership) => {
-    if (!window.confirm(`Đóng ownership của ${ownership.personName} tại ${ownership.roomNumber}?`)) return
-    try {
-      await closeOwnership(ownership.id, today())
-      setMessage({ type: 'success', text: 'Đã đóng ownership hiện tại.' })
-      await loadOwnerships(ownershipForm.apartmentId)
-    } catch (error) {
-      setMessage({ type: 'error', text: error.response?.data?.message || 'Không thể đóng ownership.' })
-    }
+  const handleLogout = () => {
+    logout()
+    onLogout?.()
   }
 
   return (
@@ -266,16 +189,6 @@ export default function ApartmentPage({ onLogout, onNavigate }) {
             </table>
           )}
         </div>
-
-        {canManage && <section className="ownership-panel">
-          <div className="ownership-heading"><div><p>LỊCH SỬ SỞ HỮU</p><h2>Chủ sở hữu căn hộ</h2></div><span>{ownerships.length} bản ghi</span></div>
-          <div className="ownership-toolbar">
-            <label>Căn hộ<select value={ownershipForm.apartmentId} onChange={(event) => { setOwnershipForm({ ...ownershipForm, apartmentId: event.target.value }); loadOwnerships(event.target.value) }}><option value="">Chọn căn hộ</option>{apartments.map((apartment) => <option key={apartment.id} value={apartment.id}>{apartment.roomNumber}</option>)}</select></label>
-            <label>Thao tác<select value={ownershipAction} onChange={(event) => setOwnershipAction(event.target.value)}><option value="create">Tạo ownership</option><option value="transfer">Chuyển chủ sở hữu</option></select></label>
-          </div>
-          <div className="ownership-table-wrap">{ownershipLoading ? <p className="apartment-empty">Đang tải lịch sử sở hữu...</p> : ownerships.length === 0 ? <p className="apartment-empty">Căn hộ chưa có lịch sử ownership.</p> : <table className="apartment-table ownership-table"><thead><tr><th>Người sở hữu</th><th>Căn hộ</th><th>Từ ngày</th><th>Đến ngày</th><th>Trạng thái</th><th></th></tr></thead><tbody>{ownerships.map((ownership) => <tr key={ownership.id}><td><strong>{ownership.personName}</strong></td><td>{ownership.roomNumber}</td><td>{ownership.validFrom}</td><td>{ownership.validTo || '—'}</td><td><span className={`ownership-status ${ownership.validTo ? 'closed' : 'current'}`}>{ownership.validTo ? 'Đã đóng' : 'Hiện tại'}</span></td><td>{!ownership.validTo && <button type="button" className="apartment-delete" onClick={() => closeCurrentOwnership(ownership)}>Đóng</button>}</td></tr>)}</tbody></table>}</div>
-          <form className="ownership-form" onSubmit={submitOwnership}><h3>{ownershipAction === 'transfer' ? 'Chuyển chủ sở hữu' : 'Thêm ownership'}</h3><label>Người sở hữu<select required value={ownershipForm.personId} onChange={(event) => setOwnershipForm({ ...ownershipForm, personId: event.target.value })}><option value="">Chọn cư dân</option>{people.map((person) => <option key={person.personId} value={person.personId}>{person.fullName} · {person.nationalId || 'Chưa có CCCD'}</option>)}</select></label><label>Ngày bắt đầu<input required type="date" value={ownershipForm.validFrom} onChange={(event) => setOwnershipForm({ ...ownershipForm, validFrom: event.target.value })} /></label><button type="submit" className="apartment-save">{ownershipAction === 'transfer' ? 'Chuyển chủ' : 'Tạo ownership'}</button></form>
-        </section>}
       </section>
 
       {modalOpen && (

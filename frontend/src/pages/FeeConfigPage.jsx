@@ -63,10 +63,7 @@ export default function FeeConfigPage({ onLogout, onNavigate }) {
   }
 
   useEffect(() => {
-    const loadInitialData = async () => {
-      await loadData()
-    }
-    void loadInitialData()
+    loadData()
   }, [])
 
   const submitConfig = async (event) => {
@@ -98,6 +95,11 @@ export default function FeeConfigPage({ onLogout, onNavigate }) {
     } finally {
       setSaving(false)
     }
+  }
+
+  const handleLogout = () => {
+    logout()
+    onLogout?.()
   }
 
   return (
