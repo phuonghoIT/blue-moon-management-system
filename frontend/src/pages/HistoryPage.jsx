@@ -192,9 +192,12 @@ export default function HistoryPage({ onLogout, onNavigate }) {
       key: `invoice-${item.invoiceId}`,
       kind: 'invoice',
       targetId: item.invoiceId,
-      label: `Hóa đơn ${String(item.billingMonth).padStart(2, '0')}/${item.billingYear}`,
+      label: item.adjustmentSequence
+        ? `Điều chỉnh #${item.adjustmentSequence} · ${String(item.billingMonth).padStart(2, '0')}/${item.billingYear}`
+        : `Hóa đơn ${String(item.billingMonth).padStart(2, '0')}/${item.billingYear}`,
       detail: `Còn nợ ${formatMoney(item.remainingAmount)}`,
       remainingAmount: item.remainingAmount,
+      lines: item.lines || [],
     })),
     ...(payableItems?.pendingContributions || []).map((item) => ({
       key: `contribution-${item.contributionId}`,
@@ -276,11 +279,6 @@ export default function HistoryPage({ onLogout, onNavigate }) {
         text: error.response?.data?.message || 'Không thể mở biên lai PDF.',
       })
     }
-  }
-
-  const handleLogout = () => {
-    logout()
-    onLogout?.()
   }
 
   const applyFilters = () => {
@@ -394,7 +392,7 @@ export default function HistoryPage({ onLogout, onNavigate }) {
                 </select>
               </label>
               {payableItems?.householdHeadName && (
-                <p className="collection-household">Chủ hộ: {payableItems.householdHeadName}</p>
+              <p className="collection-household">Chủ sở hữu/đại diện: {payableItems.householdHeadName}</p>
               )}
               {collectionLoading ? (
                 <p className="history-empty">Đang tải khoản phải thu...</p>
@@ -419,7 +417,18 @@ export default function HistoryPage({ onLogout, onNavigate }) {
                                 : { ...current[item.key], checked: false },
                             }))}
                           />
-                          <span><strong>{item.label}</strong><small>{item.detail}</small></span>
+                          <span>
+                            <strong>{item.label}</strong>
+                            <small>{item.detail}</small>
+                            {item.lines?.map((line) => (
+                              <small key={line.id}>
+                                {line.descriptionSnapshot || line.feeTypeName}: {formatMoney(line.amount)}
+                                {line.quantitySnapshot != null && line.unitLabelSnapshot
+                                  ? ` (${line.quantitySnapshot} ${line.unitLabelSnapshot})`
+                                  : ''}
+                              </small>
+                            ))}
+                          </span>
                         </label>
                         <label className="collection-amount">
                           Số tiền (VNĐ)
@@ -452,7 +461,7 @@ export default function HistoryPage({ onLogout, onNavigate }) {
               </label>
               <label>
                 Người nộp
-                <input maxLength="100" value={payerName} onChange={(event) => setPayerName(event.target.value)} placeholder="Để trống dùng tên chủ hộ" />
+                <input maxLength="100" value={payerName} onChange={(event) => setPayerName(event.target.value)} placeholder="Để trống dùng tên chủ sở hữu/đại diện" />
               </label>
               <label>
                 Ghi chú
@@ -496,15 +505,38 @@ export default function HistoryPage({ onLogout, onNavigate }) {
           ) : (
             <div className="history-table-wrap">
               <table className="history-table">
-                <thead><tr><th>Căn hộ</th><th>Kỳ thu</th><th>Tổng tiền</th><th>Đã nộp</th><th>Còn nợ</th><th>Trạng thái</th></tr></thead>
+                <thead><tr><th>Căn hộ</th><th>Chủ sở hữu</th><th>Kỳ thu</th><th>Tổng tiền</th><th>Đã nộp</th><th>Còn nợ</th><th>Trạng thái</th><th>Chi tiết</th></tr></thead>
                 <tbody>{(tab === 'debt' ? debtInvoices : invoices).map((invoice) => (
                   <tr key={invoice.id}>
                     <td><strong>{invoice.roomNumber || invoice.apartmentId}</strong></td>
-                    <td>Tháng {invoice.billingMonth}/{invoice.billingYear}</td>
+                    <td>{invoice.billedToName || '—'}</td>
+                    <td>
+                      {invoice.adjustmentSequence
+                        ? `Điều chỉnh #${invoice.adjustmentSequence} · ${invoice.billingMonth}/${invoice.billingYear}`
+                        : `Tháng ${invoice.billingMonth}/${invoice.billingYear}`}
+                    </td>
                     <td>{formatMoney(invoice.totalAmount)}</td>
                     <td>{formatMoney(invoice.paidAmount)}</td>
                     <td>{formatMoney(invoice.remainingAmount)}</td>
                     <td><span className={`history-status ${String(invoice.status).toLowerCase()}`}>{invoice.status}</span></td>
+                    <td>
+                      <details>
+                        <summary>Xem khoản thu</summary>
+                        <div className="invoice-line-details">
+                          {(invoice.lines || []).map((line) => (
+                            <div key={line.id}>
+                              <span>
+                                {line.descriptionSnapshot || line.feeTypeName}
+                                {line.quantitySnapshot != null && line.unitLabelSnapshot
+                                  ? ` · ${line.quantitySnapshot} ${line.unitLabelSnapshot} × ${formatMoney(line.unitPriceSnapshot)}`
+                                  : ''}
+                              </span>
+                              <strong>{formatMoney(line.amount)}</strong>
+                            </div>
+                          ))}
+                        </div>
+                      </details>
+                    </td>
                   </tr>
                 ))}</tbody>
               </table>

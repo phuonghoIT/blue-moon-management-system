@@ -163,7 +163,7 @@ public ResponseEntity<?> updateFee(...) { ... }
 Các quy tắc hiện hành:
 
 - Invoice/payment/report/expense management endpoints: chi role `MANAGER`.
-- `/api/invoices/mine`, `/api/payments/mine` va resident receipt endpoints: chi role `RESIDENT`, du lieu duoc gioi han theo residency hien hanh.
+- `/api/invoices/mine`, `/api/payments/mine` va resident receipt endpoints: chi role `RESIDENT`, du lieu duoc gioi han theo residency hoac ownership hien hanh cua `User.person`.
 - `/api/fee-configs/current` va `/api/fee-configs/history`: authenticated user; `POST /api/fee-configs`: `MANAGER`.
 
 Role hien hanh chi gom `MANAGER` va `RESIDENT`. Cac thao tac ke toan/thu quy duoc thuc hien boi `MANAGER`, khong co role `ACCOUNTANT` hay `CASHIER`.

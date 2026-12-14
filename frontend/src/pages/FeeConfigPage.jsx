@@ -70,7 +70,7 @@ export default function FeeConfigPage({ onLogout, onNavigate }) {
   }
 
   useEffect(() => {
-    loadData()
+    void Promise.resolve().then(() => loadData())
   }, [])
 
   const submitConfig = async (event) => {
@@ -125,11 +125,6 @@ export default function FeeConfigPage({ onLogout, onNavigate }) {
     } finally {
       setGenerating(false)
     }
-  }
-
-  const handleLogout = () => {
-    logout()
-    onLogout?.()
   }
 
   return (
@@ -202,7 +197,7 @@ export default function FeeConfigPage({ onLogout, onNavigate }) {
           {canConfigure && (
             <section className="fee-card">
               <h2>Lập hóa đơn định kỳ</h2>
-              <p className="fee-muted">Tạo bảng kê phí cho toàn bộ căn hộ theo đơn giá có hiệu lực trong kỳ.</p>
+              <p className="fee-muted">Tạo hóa đơn cho căn hộ có chủ sở hữu hiệu lực trong kỳ, gồm phí theo diện tích, gửi xe và tiện ích.</p>
               <form className="fee-form invoice-generation-form" onSubmit={submitInvoiceGeneration}>
                 <label>
                   Năm thu phí

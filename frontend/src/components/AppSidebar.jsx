@@ -15,6 +15,7 @@ export default function AppSidebar({ active, role, onNavigate, onLogout }) {
         { id: 'history', label: 'Lịch sử nộp phí' },
         { id: 'fees', label: 'Khoản thu' },
         { id: 'campaigns', label: 'Quỹ đóng góp' },
+        { id: 'billing', label: 'Xe & tiện ích V2' },
         { id: 'finance', label: 'Báo cáo tài chính' },
         { id: 'account', label: 'Tài khoản' },
       ]

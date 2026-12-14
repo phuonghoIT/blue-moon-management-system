@@ -35,6 +35,7 @@ public class PayableItemsResponseDTO {
         private Long invoiceId;
         private Integer billingYear;
         private Integer billingMonth;
+        private Integer adjustmentSequence;
         private BigDecimal totalAmount;
         private BigDecimal paidAmount;
         private BigDecimal remainingAmount;

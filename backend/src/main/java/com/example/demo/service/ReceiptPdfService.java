@@ -89,7 +89,7 @@ public class ReceiptPdfService {
             infoTable.setSpacingAfter(12);
 
             addInfoRow(infoTable, "Căn hộ / Phòng:", safe(receipt.getRoomNumber()), labelBoldFont, normalFont);
-            addInfoRow(infoTable, "Chủ hộ / Người nộp:", safe(receipt.getPayerName()), labelBoldFont, normalFont);
+            addInfoRow(infoTable, "Chủ sở hữu / Người nộp:", safe(receipt.getPayerName()), labelBoldFont, normalFont);
             addInfoRow(infoTable, "Hình thức thanh toán:", formatMethod(receipt.getPaymentMethod()), labelBoldFont, normalFont);
             String paidAtText = receipt.getPaidAt() != null
                     ? receipt.getPaidAt().atZoneSameInstant(TimeConfig.ZONE).format(PAID_AT_FORMATTER) + " (GMT+7)"
@@ -229,8 +229,20 @@ public class ReceiptPdfService {
 
     private String formatAllocationDescription(PaymentAllocationResponseDTO item) {
         if ("INVOICE".equals(item.getItemType())) {
-            return String.format("Phí định kỳ tháng %02d/%d (HĐ #%d)",
-                    item.getBillingMonth(), item.getBillingYear(), item.getInvoiceId());
+            String invoiceLabel = item.getAdjustmentSequence() != null && item.getAdjustmentSequence() > 0
+                    ? String.format("Hóa đơn điều chỉnh #%d tháng %02d/%d (HĐ #%d)",
+                            item.getAdjustmentSequence(), item.getBillingMonth(),
+                            item.getBillingYear(), item.getInvoiceId())
+                    : String.format("Hóa đơn tháng %02d/%d (HĐ #%d)",
+                            item.getBillingMonth(), item.getBillingYear(), item.getInvoiceId());
+            if (item.getInvoiceLines() == null || item.getInvoiceLines().isEmpty()) {
+                return invoiceLabel;
+            }
+            String charges = item.getInvoiceLines().stream()
+                    .map(line -> String.format("%s: %s VNĐ",
+                            line.getFeeTypeName(), formatCurrency(line.getAmount())))
+                    .collect(java.util.stream.Collectors.joining("; "));
+            return invoiceLabel + "\nChi tiết: " + charges;
         }
         String name = item.getCampaignName() != null ? item.getCampaignName() : "Quỹ tự nguyện";
         return String.format("Đóng góp tự nguyện: %s", name);

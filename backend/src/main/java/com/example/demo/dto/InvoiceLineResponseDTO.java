@@ -20,6 +20,10 @@ public class InvoiceLineResponseDTO {
     private String feeTypeName;
     private Long feeRateId;
     private BigDecimal areaSnapshot;
+    private BigDecimal quantitySnapshot;
+    private String unitLabelSnapshot;
+    private String descriptionSnapshot;
+    private String sourceReferenceSnapshot;
     private BigDecimal unitPriceSnapshot;
     private BigDecimal amount;
 }

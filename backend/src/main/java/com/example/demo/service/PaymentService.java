@@ -25,6 +25,7 @@ import com.example.demo.entity.Residencies;
 import com.example.demo.entity.User;
 import com.example.demo.exception.ResourceNotFoundException;
 import com.example.demo.repository.ApartmentRepository;
+import com.example.demo.repository.ApartmentOwnershipRepository;
 import com.example.demo.repository.AuditLogRepository;
 import com.example.demo.repository.CampaignRepository;
 import com.example.demo.repository.ContributionRepository;
@@ -74,6 +75,7 @@ public class PaymentService {
     private final PaymentRepository paymentRepository;
     private final PaymentAllocationRepository paymentAllocationRepository;
     private final ApartmentRepository apartmentRepository;
+    private final ApartmentOwnershipRepository apartmentOwnershipRepository;
     private final InvoiceRepository invoiceRepository;
     private final InvoiceLineRepository invoiceLineRepository;
     private final ContributionRepository contributionRepository;
@@ -384,24 +386,32 @@ public class PaymentService {
                                                           int page,
                                                           int size) {
         validateDateRange(fromDate, toDate);
-        List<Long> apartmentIds = resolveResidentApartmentIds(username);
-        if (apartmentIds.isEmpty()) {
-            return new PageResponse<>(List.of(), page, size, 0L, 0);
-        }
+        User user = resolveResidentUser(username);
+        List<Long> apartmentIds = resolveResidentApartmentIds(user);
 
         OffsetDateTime fromBound = toFromBound(fromDate);
         OffsetDateTime toExclusiveBound = toExclusiveBound(toDate);
-        Page<Payment> pageResult = paymentRepository.findMineFiltered(
-                apartmentIds, fromBound, toExclusiveBound, PageRequest.of(page, size));
+        Page<Payment> pageResult = paymentRepository.findMineForPersonFiltered(
+                user.getPerson().getId(),
+                apartmentIds.isEmpty() ? List.of(-1L) : apartmentIds,
+                fromBound,
+                toExclusiveBound,
+                PageRequest.of(page, size));
         return toPageResponse(pageResult);
     }
 
     @Transactional(readOnly = true)
     public PaymentResponseDTO getMyPaymentById(String username, Long id) {
-        List<Long> apartmentIds = resolveResidentApartmentIds(username);
+        User user = resolveResidentUser(username);
+        List<Long> apartmentIds = resolveResidentApartmentIds(user);
         Payment payment = paymentRepository.findDetailById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy biên lai với ID: " + id));
-        if (!apartmentIds.contains(payment.getApartment().getId())) {
+        boolean residentOfApartment = apartmentIds.contains(payment.getApartment().getId());
+        boolean billedOwner = payment.getAllocations().stream()
+                .map(PaymentAllocation::getInvoice)
+                .filter(java.util.Objects::nonNull)
+                .anyMatch(invoice -> user.getPerson().getId().equals(invoice.getBilledToPersonId()));
+        if (!residentOfApartment && !billedOwner) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN, "Bạn không có quyền xem biên lai của căn hộ khác");
         }
@@ -461,9 +471,16 @@ public class PaymentService {
                     .map(line -> InvoiceLineResponseDTO.builder()
                             .id(line.getId())
                             .feeTypeCode(line.getFeeType().getCode())
-                            .feeTypeName(line.getFeeType().getName())
-                            .feeRateId(line.getFeeRate().getId())
+                            .feeTypeName(line.getDescriptionSnapshot() != null
+                                    ? line.getDescriptionSnapshot() : line.getFeeType().getName())
+                            .feeRateId(line.getFeeRate() != null ? line.getFeeRate().getId() : null)
                             .areaSnapshot(line.getAreaSnapshot())
+                            .quantitySnapshot(line.getQuantitySnapshot() != null
+                                    ? line.getQuantitySnapshot() : line.getAreaSnapshot())
+                            .unitLabelSnapshot(line.getUnitLabelSnapshot() != null
+                                    ? line.getUnitLabelSnapshot() : "m²")
+                            .descriptionSnapshot(line.getDescriptionSnapshot())
+                            .sourceReferenceSnapshot(line.getSourceReferenceSnapshot())
                             .unitPriceSnapshot(line.getUnitPriceSnapshot())
                             .amount(line.getAmount())
                             .build())
@@ -482,6 +499,7 @@ public class PaymentService {
                         .invoiceId(invoice.getId())
                         .billingYear(invoice.getBillingYear())
                         .billingMonth(invoice.getBillingMonth())
+                        .adjustmentSequence(invoice.getAdjustmentSequence())
                         .totalAmount(totalAmount)
                         .paidAmount(paidAmount)
                         .remainingAmount(remainingAmount)
@@ -524,7 +542,7 @@ public class PaymentService {
         return result;
     }
 
-    private List<Long> resolveResidentApartmentIds(String username) {
+    private User resolveResidentUser(String username) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.UNAUTHORIZED, "Tài khoản không hợp lệ"));
@@ -532,16 +550,37 @@ public class PaymentService {
             throw new ResponseStatusException(
                     HttpStatus.NOT_FOUND, "Tài khoản chưa được liên kết với hồ sơ cư dân");
         }
-        return residentRepository
+        return user;
+    }
+
+    private List<Long> resolveResidentApartmentIds(User user) {
+        List<Long> residentApartmentIds = residentRepository
                 .findByPerson_IdAndValidToIsNullAndResidenceStatusNot(
                         user.getPerson().getId(), ResidenceStatus.MOVED_OUT)
                 .stream()
                 .map(residency -> residency.getApartment().getId())
+                .toList();
+        LocalDate today = LocalDate.now(clock.withZone(TimeConfig.ZONE));
+        List<Long> ownedApartmentIds = apartmentOwnershipRepository
+                .findOwnedByPersonOn(user.getPerson().getId(), today)
+                .stream()
+                .map(ownership -> ownership.getApartment().getId())
+                .toList();
+        return java.util.stream.Stream.concat(
+                        residentApartmentIds.stream(), ownedApartmentIds.stream())
                 .distinct()
                 .toList();
     }
 
     private String resolveHouseholdHeadName(Long apartmentId) {
+        LocalDate today = LocalDate.now(clock.withZone(TimeConfig.ZONE));
+        String ownerName = apartmentOwnershipRepository.findByApartment_IdAndValidToIsNull(apartmentId)
+                .filter(ownership -> !ownership.getValidFrom().isAfter(today))
+                .map(ownership -> ownership.getPerson().getFullName())
+                .orElse(null);
+        if (ownerName != null) {
+            return ownerName;
+        }
         List<Residencies> activeResidencies = residentRepository
                 .findByApartment_IdAndValidToIsNullAndResidenceStatusNot(apartmentId, ResidenceStatus.MOVED_OUT);
         return activeResidencies.stream()
@@ -559,7 +598,7 @@ public class PaymentService {
         if (headName != null && !headName.isBlank()) {
             return headName;
         }
-        return "Chủ hộ căn hộ " + apartment.getRoomNumber();
+        return "Chủ sở hữu căn hộ " + apartment.getRoomNumber();
     }
 
     private Map<Long, BigDecimal> toSumMap(Collection<PaymentAllocationRepository.AllocationSumProjection> rows) {
@@ -655,10 +694,14 @@ public class PaymentService {
                         return PaymentAllocationResponseDTO.builder()
                                 .id(allocation.getId())
                                 .itemType("INVOICE")
-                                .invoiceId(inv.getId())
-                                .billingYear(inv.getBillingYear())
-                                .billingMonth(inv.getBillingMonth())
-                                .amount(allocation.getAmount())
+                        .invoiceId(inv.getId())
+                        .billingYear(inv.getBillingYear())
+                        .billingMonth(inv.getBillingMonth())
+                        .adjustmentSequence(inv.getAdjustmentSequence())
+                        .amount(allocation.getAmount())
+                                .invoiceLines(inv.getLines().stream()
+                                        .map(this::toInvoiceLineResponse)
+                                        .toList())
                                 .build();
                     }
                     Contribution contrib = allocation.getContribution();
@@ -675,6 +718,25 @@ public class PaymentService {
 
         return buildBaseResponse(payment)
                 .allocations(allocationDTOs)
+                .build();
+    }
+
+    private InvoiceLineResponseDTO toInvoiceLineResponse(InvoiceLine line) {
+        return InvoiceLineResponseDTO.builder()
+                .id(line.getId())
+                .feeTypeCode(line.getFeeType().getCode())
+                .feeTypeName(line.getDescriptionSnapshot() != null
+                        ? line.getDescriptionSnapshot() : line.getFeeType().getName())
+                .feeRateId(line.getFeeRate() != null ? line.getFeeRate().getId() : null)
+                .areaSnapshot(line.getAreaSnapshot())
+                .quantitySnapshot(line.getQuantitySnapshot() != null
+                        ? line.getQuantitySnapshot() : line.getAreaSnapshot())
+                .unitLabelSnapshot(line.getUnitLabelSnapshot() != null
+                        ? line.getUnitLabelSnapshot() : "m²")
+                .descriptionSnapshot(line.getDescriptionSnapshot())
+                .sourceReferenceSnapshot(line.getSourceReferenceSnapshot())
+                .unitPriceSnapshot(line.getUnitPriceSnapshot())
+                .amount(line.getAmount())
                 .build();
     }
 

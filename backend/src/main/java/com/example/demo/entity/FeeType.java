@@ -28,6 +28,11 @@ public class FeeType {
     // ASSUMPTION: mã loại phí chưa được team chốt; module hóa đơn sẽ tham chiếu theo các mã này.
     public static final String CODE_SERVICE_FEE = "SERVICE_FEE";
     public static final String CODE_MANAGEMENT_FEE = "MANAGEMENT_FEE";
+    public static final String CODE_PARKING_MOTORCYCLE = "PARKING_MOTORCYCLE";
+    public static final String CODE_PARKING_CAR = "PARKING_CAR";
+    public static final String CODE_ELECTRICITY = "ELECTRICITY";
+    public static final String CODE_WATER = "WATER";
+    public static final String CODE_INTERNET = "INTERNET";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

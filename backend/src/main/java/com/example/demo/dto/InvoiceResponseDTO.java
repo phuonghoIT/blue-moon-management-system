@@ -21,6 +21,10 @@ public class InvoiceResponseDTO {
     private Long id;
     private Long apartmentId;
     private String roomNumber;
+    private Long billedToPersonId;
+    private String billedToName;
+    private Integer adjustmentSequence;
+    private Long adjustmentOfInvoiceId;
     private Integer billingYear;
     private Integer billingMonth;
     private BigDecimal totalAmount;
