@@ -19,18 +19,18 @@ public class JwtService {
     private final long expirationMs;
 
     public JwtService(
-            @Value("${JWT_SECRET:${app.jwt.secret:}}") String base64Secret,
-            @Value("${JWT_EXPIRATION_MS:${app.jwt.expiration-ms:3600000}}") long expirationMs) {
+            @Value("${app.jwt.secret}") String base64Secret,
+            @Value("${app.jwt.expiration-ms:3600000}") long expirationMs) {
         this.base64Secret = base64Secret;
         this.expirationMs = expirationMs;
     }
 
     public String generateToken(User user) {
         if (base64Secret.isBlank()) {
-            throw new IllegalStateException("JWT_SECRET must be configured with a Base64-encoded key");
+            throw new IllegalStateException("BLUEMOON_JWT_SECRET must be configured with a Base64-encoded key");
         }
         if (expirationMs <= 0) {
-            throw new IllegalStateException("JWT_EXPIRATION_MS must be greater than zero");
+            throw new IllegalStateException("BLUEMOON_JWT_EXPIRATION_MS must be greater than zero");
         }
 
         Instant issuedAt = Instant.now();
@@ -55,7 +55,7 @@ public class JwtService {
 
     private SecretKey signingKey() {
         if (base64Secret.isBlank()) {
-            throw new IllegalStateException("JWT_SECRET must be configured with a Base64-encoded key");
+            throw new IllegalStateException("BLUEMOON_JWT_SECRET must be configured with a Base64-encoded key");
         }
         return Keys.hmacShaKeyFor(Decoders.BASE64.decode(base64Secret));
     }

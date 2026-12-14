@@ -312,6 +312,8 @@ Các endpoint campaign yêu cầu đăng nhập; tạo/cập nhật campaign ch�
 
 `InvoiceStatus` được suy ra từ tổng dòng hóa đơn và payment allocations đã xác nhận (`UNPAID`, `PARTIAL`, `PAID`). `outstandingOnly=true` lọc cả hóa đơn chưa trả và trả một phần ngay trong truy vấn phân trang.
 
+Khi ghi payment, service lấy PostgreSQL transaction-scoped advisory lock theo căn hộ trước khi tính công nợ và ghi allocation. Lock key là `bigint` hash của namespace `payments` cùng `apartmentId`, giúp serialize các request thu tiền đồng thời trên cùng căn hộ. Integration test kiểm tra lock với ID kiểu `bigint`.
+
 ### Bao cao va xuat du lieu (PBI-08)
 
 | Method | Endpoint | Quyền | Mô tả |
@@ -400,7 +402,7 @@ Tai thu muc goc repository:
 ./mvnw -f backend/pom.xml spring-boot:run
 ```
 
-Backend mac dinh chay tai `http://localhost:8080`. Cau hinh local hien co JWT secret trong `application.properties`; chi dung cho local, moi moi truong khac phai override bang bien `JWT_SECRET`. Co the cau hinh thoi han bang `JWT_EXPIRATION_MS` (mac dinh 3.600.000 ms).
+Backend mặc định chạy tại `http://localhost:8081`. Cấu hình database/JWT đọc từ file `.env` ở thư mục gốc hoặc biến môi trường có tiền tố `BLUEMOON_`; `BLUEMOON_JWT_SECRET` phải là secret Base64 đủ dài. Thời hạn token cấu hình bằng `BLUEMOON_JWT_EXPIRATION_MS` (mặc định 3.600.000 ms). Tạo `.env` từ `.env.example` trước khi chạy Compose/backend.
 
 ### Build va test
 
@@ -425,7 +427,7 @@ Trong `application.properties`:
 - `spring.jpa.show-sql=true`: in SQL ra log.
 - `server.port=8080`.
 - Jackson va Hibernate dung timezone `Asia/Ho_Chi_Minh`.
-- JWT secret nen duoc override bang bien moi truong `JWT_SECRET`; khong dung secret local trong production.
+- Không commit `.env`; dùng `BLUEMOON_JWT_SECRET` riêng cho từng môi trường và không dùng credentials local trong production.
 
 `CorsConfig` dang ap dung cho tat ca path, cho phep moi origin pattern, cac HTTP method pho bien va moi header; dong thoi cho phep credentials. Can gioi han origin truoc khi dua vao moi truong production.
 
@@ -461,6 +463,7 @@ Thong tin ket noi va secrets nen duoc quan ly qua environment variables hoac sec
 - `backend/src/main/java/com/example/demo/controller/FeeConfigController.java` va `service/FeeConfigService.java`: API cau hinh don gia, ngay hieu luc va audit.
 - `backend/src/main/java/com/example/demo/controller/CampaignController.java`, `ContributionController.java`: API dot dong gop va khoan dong gop.
 - `backend/src/main/java/com/example/demo/controller/InvoiceController.java`, `PaymentController.java`: API bảng kê, công nợ, thanh toán và biên lai.
+- `backend/src/main/java/com/example/demo/repository/PaymentRepository.java`: truy vấn thanh toán và advisory lock theo căn hộ.
 - `backend/src/main/java/com/example/demo/controller/ExpenseController.java`, `ReportController.java`: API khoản chi, báo cáo và export nhân khẩu.
 - `backend/src/main/java/com/example/demo/controller/AuthController.java`: endpoint `POST /api/auth/login`.
 - `backend/src/main/java/com/example/demo/service/UserService.java`: xac minh mat khau va tao response login.
@@ -471,6 +474,7 @@ Thong tin ket noi va secrets nen duoc quan ly qua environment variables hoac sec
 - `backend/src/main/java/com/example/demo/config/CorsConfig.java`: cau hinh CORS.
 - `backend/src/test/java/com/example/demo/DemoApplicationTests.java`: test context Spring.
 - `backend/src/test/java/com/example/demo/service/ApartmentServiceTest.java`, `controller/ApartmentControllerTest.java`: test module can ho.
+- `backend/src/test/java/com/example/demo/DemoApplicationTests.java`: kiểm tra Spring context và advisory lock cho payment.
 - `frontend/src/pages/ApartmentPage.jsx`: CRUD căn hộ và giao diện lịch sử/chuyển quyền sở hữu.
 - `frontend/src/pages/FeeConfigPage.jsx`: cấu hình biểu phí và lập hóa đơn định kỳ.
 - `frontend/src/pages/CampaignPage.jsx`: quản lý chiến dịch và khoản đóng góp.

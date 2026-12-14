@@ -197,6 +197,7 @@ erDiagram
 - Khong xoa vat ly hoa don, thanh toan, phan bo, lich su cu tru/so huu sau khi da phat sinh nghiep vu; dung trang thai hoac `valid_to`.
 - Lap hoa don, tao dong hoa don va snapshot don gia/dien tich trong mot transaction.
 - Xac nhan thanh toan, tao receipt, tao allocations va cap nhat audit log trong mot transaction.
+- Khi thu tiền, dùng PostgreSQL transaction-scoped advisory lock theo căn hộ; khóa dựa trên hash `bigint` của namespace và apartment ID để tránh hai request đồng thời cùng tính công nợ cũ.
 - Moi allocation phai thuoc cung can ho voi payment; can kiem tra o service va database neu co the.
 - Thay doi thong tin cu tru/so huu phai giu lich su thoi gian va tao audit log cho cac truong nhay cam.
 
