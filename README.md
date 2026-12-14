@@ -1,56 +1,63 @@
 # Blue Moon Management System
 
-Hệ thống quản lý chung cư Blue Moon, gồm REST API quản lý căn hộ, cư dân, biểu phí, hóa đơn, thanh toán, quỹ đóng góp và báo cáo; frontend cung cấp giao diện theo vai trò **MANAGER** và **RESIDENT**.
+Hệ thống quản lý chung cư Blue Moon gồm REST API Spring Boot và ứng dụng web React. Hệ thống hỗ trợ hai vai trò `MANAGER` và `RESIDENT`.
 
-## Công nghệ
+## Chức năng
 
-- **Backend:** Java 17, Spring Boot, Spring Security, Spring Data JPA, PostgreSQL, JWT.
-- **Frontend:** React 19, Vite, Axios.
-- **Xuất báo cáo:** PDF và Excel (XLSX).
+- Quản lý căn hộ, hồ sơ cư dân, tình trạng cư trú và lịch sử sở hữu căn hộ.
+- Quản lý biểu phí, đăng ký/ngừng đăng ký phương tiện và ghi nhận tiền điện, nước, internet.
+- Lập hóa đơn định kỳ, xử lý phí phát sinh/điều chỉnh, ghi nhận thanh toán và phát hành biên lai PDF.
+- Quản lý chiến dịch đóng góp, các khoản thu, khoản chi và báo cáo tài chính.
+- Xuất danh sách nhân khẩu đang cư trú thành PDF hoặc Excel (`.xlsx`).
+- Xác thực JWT và phân quyền theo vai trò; các thao tác nghiệp vụ quan trọng được ghi Audit Log.
 
-## Chức năng chính
+`MANAGER` thực hiện các chức năng quản trị. `RESIDENT` xem thông tin thuộc phạm vi cư trú hoặc sở hữu hiện hành được cấp quyền.
 
-- Quản lý căn hộ, cư dân/cư trú và lịch sử sở hữu căn hộ.
-- Cấu hình biểu phí, đăng ký phương tiện, ghi nhận phí điện/nước/internet và lập hóa đơn định kỳ.
-- Quản lý chiến dịch, khoản đóng góp và ghi nhận thanh toán.
-- Tra cứu công nợ, hóa đơn, lịch sử thanh toán và biên lai PDF.
-- Ghi nhận khoản chi, xem và xuất báo cáo thu-chi dạng PDF.
-- Xuất danh sách nhân khẩu PDF/XLSX từ tab **Nhân khẩu** (manager).
-- Đăng nhập JWT; manager tạo tài khoản, người dùng đổi mật khẩu.
+## Công nghệ và yêu cầu
 
-`MANAGER` thực hiện các nghiệp vụ quản trị và thu chi. `RESIDENT` xem dữ liệu gắn với nơi cư trú hoặc quyền sở hữu hiện hành của mình, cùng các màn hình tự phục vụ được cấp quyền.
+- Java 17, Maven Wrapper và PostgreSQL 15.
+- Node.js và npm tương thích với Vite 8.
+- Docker Compose để chạy PostgreSQL (hoặc một PostgreSQL 15 có thể truy cập từ máy local).
+- Trình duyệt web hiện đại.
 
-## Yêu cầu
+## Chạy local
 
-- JDK 17 trở lên.
-- Node.js và npm.
-- Docker Desktop hoặc PostgreSQL tương thích với cấu hình local.
+### 1. Cấu hình môi trường
 
-## Chạy môi trường local
-
-### 1. Khởi động PostgreSQL
-
-Từ thư mục gốc:
+Từ thư mục gốc repository:
 
 ```bash
 cp .env.example .env
 ```
 
-Tạo secret JWT riêng cho local:
+Tạo JWT secret dạng Base64 dài ít nhất 32 byte:
 
 ```bash
 openssl rand -base64 32
 ```
 
-Đặt kết quả vào `BLUEMOON_JWT_SECRET` trong `.env`, sau đó chạy:
+Thay giá trị `BLUEMOON_JWT_SECRET` trong `.env` bằng kết quả vừa tạo. Đổi `BLUEMOON_DB_PASSWORD` nếu cần. `.env` chỉ dành cho máy local và không được commit hoặc chia sẻ.
+
+### 2. Khởi động PostgreSQL
 
 ```bash
 docker compose up -d
 ```
 
-Trước lần chạy đầu tiên, chỉnh `BLUEMOON_DB_PASSWORD` trong `.env` nếu cần. Compose và Spring Boot cùng đọc cấu hình từ file này. `.env` đã được Git ignore; không commit hoặc chia sẻ file này.
+Compose tạo PostgreSQL 15 với thông tin kết nối lấy từ `.env`.
 
-### 2. Khởi động backend
+### 3. Khởi tạo schema và dữ liệu demo
+
+Lần đầu chạy với database trống, khởi động backend một lần để Hibernate tạo các bảng cơ sở, rồi dừng backend. Sau đó áp dụng migration và dữ liệu demo theo đúng thứ tự:
+
+```bash
+docker compose exec -T postgres_db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < backend/src/main/resources/db/manual/20261214_v2_billing.sql
+docker compose exec -T postgres_db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < backend/src/main/resources/db/manual/20261214_seed_v2_demo.sql
+```
+
+Hai script này dành cho môi trường demo/local. Script seed đặt mật khẩu demo là `123456` cho tài khoản `manager` và `resident01` đến `resident09`; không dùng các tài khoản này ở môi trường thật.
+
+### 4. Khởi động backend
 
 Từ thư mục gốc:
 
@@ -58,21 +65,15 @@ Từ thư mục gốc:
 ./mvnw -f backend/pom.xml spring-boot:run
 ```
 
-Backend chạy tại `http://localhost:8081`. Để chạy test:
+Backend chạy tại `http://localhost:8081`. Frontend Vite chuyển tiếp các request `/api` đến backend này.
+
+Để chạy bộ kiểm thử backend:
 
 ```bash
 ./mvnw -f backend/pom.xml test
 ```
 
-API xuất PDF báo cáo tài chính:
-
-```text
-GET /api/reports/financial/export.pdf?fromDate=YYYY-MM-DD&toDate=YYYY-MM-DD
-```
-
-Endpoint yêu cầu quyền `MANAGER`; giao diện có nút **Xuất báo cáo PDF** trong trang Báo cáo tài chính.
-
-### 3. Khởi động frontend
+### 5. Khởi động frontend
 
 Mở terminal khác:
 
@@ -82,7 +83,7 @@ npm install
 npm run dev
 ```
 
-Mở URL Vite hiển thị trong terminal (thường là `http://localhost:5173`). Cấu hình Vite chuyển tiếp các request `/api` đến backend trên cổng `8081`.
+Mở URL Vite hiển thị trong terminal, thường là `http://localhost:5173`.
 
 Các lệnh frontend khác:
 
@@ -91,30 +92,31 @@ npm run build
 npm run lint
 ```
 
-## Tài khoản và xác thực
+## Xác thực và API
 
-- API đăng nhập: `POST /api/auth/login`.
-- Các API khác yêu cầu JWT trong header `Authorization: Bearer <access-token>`.
-- Tài khoản cư dân được manager tạo và liên kết với hồ sơ cư dân.
-- Không có tài khoản manager mặc định được khai báo trong README. Tài khoản `MANAGER` đầu tiên cần được provision qua quy trình quản trị database đáng tin cậy.
-- Các cấu hình nhạy cảm dùng tiền tố `BLUEMOON_` (ví dụ `BLUEMOON_DB_PASSWORD`, `BLUEMOON_JWT_SECRET`). Không dùng secret hoặc credentials local trong môi trường production.
+- Đăng nhập: `POST /api/auth/login`.
+- Các API cần xác thực sử dụng header `Authorization: Bearer <access-token>`.
+- Tài khoản cư dân được liên kết với hồ sơ cư dân. Seed demo tạo sẵn tài khoản manager và resident để thử nghiệm.
+- Các API báo cáo và xuất file dành cho manager, gồm:
+  - `GET /api/reports/financial?fromDate=YYYY-MM-DD&toDate=YYYY-MM-DD`
+  - `GET /api/reports/financial/export.pdf?fromDate=YYYY-MM-DD&toDate=YYYY-MM-DD`
+  - `GET /api/reports/residents/export.pdf`
+  - `GET /api/reports/residents/export.xlsx`
 
 ## Tài liệu
 
 - [Tổng quan backend và REST API](docs/BACKEND.md)
 - [Database schema](docs/DATABASE_SCHEMA.md)
-- [Ma trận phân quyền](docs/AUTHORIZATION_MATRIX.md)
-- [Hướng dẫn JWT và bảo mật](docs/SECURITY_JWT_GUIDE.md)
 - [User stories](docs/UserStories.md)
 - [Product backlog](docs/ProductBacklog.md)
 
 ## Cấu trúc repository
 
 ```text
-backend/       Spring Boot REST API
+backend/       Spring Boot REST API và migration/seed SQL
 frontend/      React/Vite application
 docs/          Tài liệu nghiệp vụ, API, database và bảo mật
 docker-compose.yml
 ```
 
-> Cấu hình trong repository hướng đến chạy local. Trước khi triển khai thật, cần cấu hình secret, database credentials, CORS và migration phù hợp với môi trường.
+README mô tả cấu hình chạy local. Trước khi triển khai thật, cần thay tài khoản demo, cấu hình secret và thông tin database an toàn, đồng thời chuẩn bị quy trình migration phù hợp.
