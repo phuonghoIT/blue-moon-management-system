@@ -48,12 +48,24 @@ public class InvoiceLine {
     @JoinColumn(name = "fee_type_id", nullable = false)
     private FeeType feeType;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "fee_rate_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "fee_rate_id")
     private FeeRate feeRate;
 
-    @Column(name = "area_snapshot", nullable = false, precision = 10, scale = 2)
+    @Column(name = "area_snapshot", precision = 10, scale = 2)
     private BigDecimal areaSnapshot;
+
+    @Column(name = "quantity_snapshot", precision = 14, scale = 2)
+    private BigDecimal quantitySnapshot;
+
+    @Column(name = "unit_label_snapshot", length = 30)
+    private String unitLabelSnapshot;
+
+    @Column(name = "description_snapshot", length = 200)
+    private String descriptionSnapshot;
+
+    @Column(name = "source_reference_snapshot", length = 100)
+    private String sourceReferenceSnapshot;
 
     @Column(name = "unit_price_snapshot", nullable = false, precision = 14, scale = 2)
     private BigDecimal unitPriceSnapshot;

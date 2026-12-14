@@ -6,6 +6,7 @@ import FeeConfigPage from './pages/FeeConfigPage.jsx'
 import CampaignPage from './pages/CampaignPage.jsx'
 import HistoryPage from './pages/HistoryPage.jsx'
 import FinancePage from './pages/FinancePage.jsx'
+import BillingPage from './pages/BillingPage.jsx'
 import './App.css'
 
 function getStoredToken() {
@@ -63,6 +64,12 @@ function App() {
     }
     if (page === 'finance' && getStoredRole() === 'MANAGER') {
       return <FinancePage
+        onNavigate={navigateByRole}
+        onLogout={() => setAuthenticated(false)}
+      />
+    }
+    if (page === 'billing' && getStoredRole() === 'MANAGER') {
+      return <BillingPage
         onNavigate={navigateByRole}
         onLogout={() => setAuthenticated(false)}
       />

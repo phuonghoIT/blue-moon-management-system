@@ -1,8 +1,8 @@
-# BlueMoon Database Schema v1
+# BlueMoon Database Schema v2
 
 ## 1. Muc tieu va quy uoc
 
-Tai lieu nay chot mo hinh du lieu v1 cho cac nhom EP-01 den EP-05 trong dac ta. Day la thiet ke de trien khai; cac bang/nghiep vu duoc danh dau chua co trong backend hien tai.
+Tai lieu nay mo ta schema hien tai cho cac nghiep vu BlueMoon v1 va phan mo rong v2 (gui xe, dien, nuoc, internet).
 
 Quy uoc:
 
@@ -82,6 +82,36 @@ Bang luu lich su so huu. Mot nguoi co the so huu nhieu can; moi can co the co nh
 
 Moi can ho chi co toi da mot dong so huu dang hieu luc. Bao ve bang partial unique index tren `apartment_id` voi dieu kien `valid_to IS NULL`; khong tao unique constraint tren `person_id`, nen mot nguoi co the so huu nhieu can ho. Khi doi chu, dong hien tai duoc dong bang cach dien `valid_to`, sau do tao dong so huu moi.
 
+### `registered_vehicles`
+
+Luu phuong tien Manager dang ky cho can ho. Phi gui xe tinh theo xe co khoang dang ky bao gom ngay dau ky thu; khong tinh ty le giua thang.
+
+| Cot | Kieu | Rang buoc / y nghia |
+|---|---|---|
+| `id` | BIGINT | PK |
+| `apartment_id` | BIGINT | FK -> `apartments.id`, NOT NULL |
+| `vehicle_type` | VARCHAR(20) | `MOTORCYCLE` hoac `CAR` |
+| `plate_number` | VARCHAR(20) | NOT NULL |
+| `valid_from` | DATE | Ngay bat dau dang ky |
+| `valid_to` | DATE NULL | NULL neu dang dang ky |
+| `created_at` | TIMESTAMP | NOT NULL |
+
+### `utility_charges`
+
+Luu so tien dien, nuoc va internet do Manager nhap theo thong bao nha cung cap cho tung can ho va ky thu. Neu chua co ban ghi, cac khoan nay duoc lap hoa don voi so tien 0.
+
+| Cot | Kieu | Rang buoc / y nghia |
+|---|---|---|
+| `id` | BIGINT | PK |
+| `apartment_id` | BIGINT | FK -> `apartments.id`, NOT NULL |
+| `billing_year`, `billing_month` | INTEGER | Ky thu |
+| `electricity_amount`, `water_amount`, `internet_amount` | NUMERIC(14,2) | NOT NULL, mac dinh 0, khong am |
+| `provider_reference` | VARCHAR(200) | Ma tham chieu thong bao nha cung cap |
+| `recorded_by_user_id` | BIGINT | Tai khoan Manager nhap |
+| `updated_at` | TIMESTAMPTZ | Thoi diem cap nhat |
+
+Moi can ho co toi da mot ban ghi utility cho mot ky thu.
+
 ### `app_users`
 
 Tai khoan xac thuc; khong luu mat khau goc.
@@ -110,14 +140,16 @@ JWT chi chua dinh danh va vai tro can thiet; server van phai kiem tra quyen truy
 
 Khoang hieu luc cua cung mot `fee_type_id` khong duoc chong lan. Khi lap hoa don, chon don gia hieu luc tai ky thu va sao chep gia tri vao dong hoa don.
 
+Trong v2, đơn giá gửi xe lấy theo mức cố định của đề bài (70.000 VNĐ/xe máy/tháng; 1.200.000 VNĐ/ô tô/tháng) tại `InvoiceService`. Đây chưa phải mức phí cấu hình theo thời gian trong `fee_rates`.
+
 ### `invoices` va `invoice_lines`
 
 | Bang              | Cot chinh                                                                                                                                          |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `invoices`      | `id` PK, `apartment_id` FK, `billing_year`, `billing_month`, `created_at`, UNIQUE(`apartment_id`, `billing_year`, `billing_month`) |
-| `invoice_lines` | `id` PK, `invoice_id` FK, `fee_type_id` FK, `fee_rate_id` FK, `area_snapshot`, `unit_price_snapshot`, `amount`                       |
+| `invoices`      | `id` PK, `apartment_id` FK, `billed_to_person_id`, `billed_to_name_snapshot`, `billing_year`, `billing_month`, `adjustment_sequence` (0=hoá đơn chính, >0=điều chỉnh), `adjustment_of_invoice_id`, `created_at`, UNIQUE(`apartment_id`, `billing_year`, `billing_month`, `adjustment_sequence`) |
+| `invoice_lines` | `id` PK, `invoice_id` FK, `fee_type_id` FK, `fee_rate_id` FK NULL, `area_snapshot` NULL, `quantity_snapshot`, `unit_label_snapshot`, `description_snapshot`, `source_reference_snapshot`, `unit_price_snapshot`, `amount` |
 
-Tong hoa don la tong `amount` cua cac dong. Cac gia tri snapshot khong cap nhat khi can ho doi dien tich hoac don gia thay doi. Trang thai `UNPAID`, `PARTIAL`, `PAID` duoc tinh tu cac phan bo thanh toan da xac nhan, khong can cot trang thai sua tay.
+Tong hoa don la tong `amount` cua cac dong. Cac dong co the tinh theo m², theo xe, hoac la so tien thu ho nhap tu nha cung cap. Cac gia tri snapshot khong cap nhat khi can ho doi dien tich, don gia, phuong tien hay thong bao tien ich thay doi. Trang thai `UNPAID`, `PARTIAL`, `PAID` duoc tinh tu cac phan bo thanh toan da xac nhan, khong can cot trang thai sua tay.
 
 ### `campaigns` va `contributions`
 

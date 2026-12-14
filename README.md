@@ -11,14 +11,14 @@ Hệ thống quản lý chung cư Blue Moon, gồm REST API quản lý căn hộ
 ## Chức năng chính
 
 - Quản lý căn hộ, cư dân/cư trú và lịch sử sở hữu căn hộ.
-- Cấu hình biểu phí và lập hóa đơn định kỳ.
+- Cấu hình biểu phí, đăng ký phương tiện, ghi nhận phí điện/nước/internet và lập hóa đơn định kỳ.
 - Quản lý chiến dịch, khoản đóng góp và ghi nhận thanh toán.
 - Tra cứu công nợ, hóa đơn, lịch sử thanh toán và biên lai PDF.
 - Ghi nhận khoản chi, xem và xuất báo cáo thu-chi dạng PDF.
 - Xuất danh sách nhân khẩu PDF/XLSX từ tab **Nhân khẩu** (manager).
 - Đăng nhập JWT; manager tạo tài khoản, người dùng đổi mật khẩu.
 
-`MANAGER` thực hiện các nghiệp vụ quản trị và thu chi. `RESIDENT` xem dữ liệu gắn với nơi cư trú hiện hành của mình, cùng các màn hình tự phục vụ được cấp quyền.
+`MANAGER` thực hiện các nghiệp vụ quản trị và thu chi. `RESIDENT` xem dữ liệu gắn với nơi cư trú hoặc quyền sở hữu hiện hành của mình, cùng các màn hình tự phục vụ được cấp quyền.
 
 ## Yêu cầu
 

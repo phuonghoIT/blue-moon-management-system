@@ -1,0 +1,173 @@
+.billing-layout {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  background: #f5f7f6;
+}
+
+.billing-content {
+  padding: 36px;
+  min-width: 0;
+}
+
+.billing-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.billing-header p {
+  margin: 0 0 6px;
+  color: #64736d;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+}
+
+.billing-header h1 {
+  margin: 0;
+  color: #17372f;
+}
+
+.billing-toolbar,
+.billing-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.billing-toolbar {
+  grid-template-columns: minmax(220px, 2fr) repeat(2, minmax(120px, 1fr));
+}
+
+.billing-toolbar label,
+.billing-form label {
+  display: grid;
+  gap: 7px;
+  color: #34443e;
+  font-size: 14px;
+}
+
+.billing-toolbar select,
+.billing-toolbar input,
+.billing-form select,
+.billing-form input {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid #d5ded9;
+  border-radius: 8px;
+  background: white;
+  color: #1d2b26;
+}
+
+.billing-card {
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid #e0e7e3;
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 8px 24px rgb(23 55 47 / 5%);
+}
+
+.billing-card h2 {
+  margin: 0 0 8px;
+  color: #17372f;
+  font-size: 19px;
+}
+
+.billing-note,
+.billing-empty {
+  color: #6b7772;
+  font-size: 14px;
+}
+
+.billing-form {
+  display: grid;
+  gap: 14px;
+  margin: 18px 0;
+}
+
+.billing-form button,
+.billing-table-wrap button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 8px;
+  background: #17372f;
+  color: white;
+  cursor: pointer;
+  padding: 8px 14px;
+}
+
+.billing-form button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.billing-table-wrap {
+  overflow-x: auto;
+}
+
+.billing-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.billing-table-wrap th,
+.billing-table-wrap td {
+  padding: 11px 9px;
+  border-bottom: 1px solid #e8eeea;
+  white-space: nowrap;
+}
+
+.billing-table-wrap th {
+  color: #65736d;
+  font-size: 12px;
+}
+
+.billing-table-wrap button {
+  min-height: 32px;
+  background: #f3e8e5;
+  color: #8c3d2c;
+}
+
+.billing-message {
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border-radius: 8px;
+}
+
+.billing-message.success {
+  color: #155e3b;
+  background: #e7f5ec;
+}
+
+.billing-message.error {
+  color: #8c2f2f;
+  background: #fbeaea;
+}
+
+@media (max-width: 900px) {
+  .billing-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .billing-content {
+    padding: 22px;
+  }
+}
+
+@media (max-width: 650px) {
+  .billing-grid,
+  .billing-toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .billing-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

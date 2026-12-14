@@ -32,8 +32,9 @@ Tài liệu này mô tả quyền đang được enforce trong backend, không p
 | `GET /api/contributions/mine` | Không áp dụng | Có |
 | Đọc fee config hiện hành/lịch sử | Có | Có |
 | Tạo fee config | Có | Không |
+| Quản lý phương tiện và khoản tiện ích | Có | Không |
 | Lập và tra cứu hóa đơn toàn hệ thống | Có | Không |
-| Tra cứu hóa đơn của hộ mình | Không áp dụng | Có |
+| Tra cứu hóa đơn của nơi cư trú/căn hộ sở hữu hiện hành | Không áp dụng | Có |
 | Ghi nhận/tra cứu thanh toán và xuất biên lai toàn hệ thống | Có | Không |
 | Tra cứu thanh toán/biên lai của hộ mình | Không áp dụng | Có |
 | Lọc hóa đơn theo kỳ, căn hộ, trạng thái/còn nợ | Có | Chỉ dữ liệu hộ mình |
@@ -41,7 +42,7 @@ Tài liệu này mô tả quyền đang được enforce trong backend, không p
 
 ## Quy tắc dữ liệu của cư dân
 
-Tài khoản `RESIDENT` phải được liên kết với một hồ sơ `People` khi account được tạo. Endpoint `/api/residents/me` chỉ trả các residency hiện hành của hồ sơ đó. Endpoint `/api/contributions/mine` chỉ trả contributions thuộc các căn hộ trong residency hiện hành của người dùng. Các endpoint self-service không nhận `personId` hoặc `apartmentId` từ client để chọn dữ liệu người khác.
+Tài khoản `RESIDENT` phải được liên kết với một hồ sơ `People` khi account được tạo. Endpoint `/api/residents/me` chỉ trả các residency hiện hành của hồ sơ đó. Endpoint `/api/contributions/mine` chỉ trả contributions thuộc các căn hộ trong residency hiện hành; tra cứu invoice/payment còn bao gồm căn hộ người dùng sở hữu hiệu lực. Các endpoint self-service không nhận `personId` hoặc `apartmentId` từ client để chọn dữ liệu người khác.
 
 Các endpoint đọc danh sách/chi tiết cư dân, căn hộ hoặc contributions tổng quát không cho role `RESIDENT` truy cập.
 
@@ -50,7 +51,8 @@ Các endpoint đọc danh sách/chi tiết cư dân, căn hộ hoặc contributi
 - `GET /api/campaigns` và `GET /api/campaigns/{id}` không có giới hạn role riêng; chúng yêu cầu đăng nhập và cho cả hai role truy cập.
 - Các endpoint đọc fee config cũng cho cả hai role đã xác thực truy cập. `POST /api/fee-configs` chỉ cho `MANAGER`.
 - Các endpoint lập hóa đơn, thu tiền, truy vấn toàn hệ thống, ghi nhận khoản chi và báo cáo chỉ dành cho `MANAGER`.
-- `RESIDENT` chỉ dùng các endpoint `/mine` để tra cứu hóa đơn, thanh toán và biên lai thuộc căn hộ đang cư trú; danh sách/export nhân khẩu và báo cáo thu chi không mở cho cư dân.
+- API đăng ký phương tiện và ghi/cập nhật phí tiện ích (`/api/vehicles`, `/api/utility-charges`) chỉ dành cho `MANAGER`.
+- `RESIDENT` chỉ dùng các endpoint `/mine` để tra cứu hóa đơn, thanh toán và biên lai thuộc nơi cư trú hoặc căn hộ sở hữu hiệu lực; danh sách/export nhân khẩu và báo cáo thu chi không mở cho cư dân.
 - Tạo account role `RESIDENT` bắt buộc có `personId`; account `MANAGER` có thể không gắn hồ sơ người.
 - Account `MANAGER` đầu tiên cần được provision ngoài public API theo quy trình quản trị an toàn.
 - Trước khi chạy source với enum hai role trên database cũ, chạy `backend/src/main/resources/db/manual/20261212_migrate_to_two_roles.sql`; script chuyển role `ACCOUNTANT` và `CASHIER` thành `MANAGER`.

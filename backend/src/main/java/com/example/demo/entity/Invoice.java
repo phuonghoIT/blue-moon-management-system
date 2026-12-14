@@ -32,13 +32,13 @@ import java.util.List;
 @Table(
         name = "invoices",
         uniqueConstraints = @UniqueConstraint(
-                name = "uk_invoices_apartment_period",
-                columnNames = {"apartment_id", "billing_year", "billing_month"}
+                name = "uk_invoices_apartment_period_adjustment",
+                columnNames = {"apartment_id", "billing_year", "billing_month", "adjustment_sequence"}
         ),
-        indexes = @Index(
-                name = "idx_invoices_period",
-                columnList = "billing_year, billing_month"
-        )
+        indexes = {
+                @Index(name = "idx_invoices_period", columnList = "billing_year, billing_month"),
+                @Index(name = "idx_invoices_adjustment_of", columnList = "adjustment_of_invoice_id")
+        }
 )
 @Getter
 @Setter
@@ -62,6 +62,19 @@ public class Invoice {
     @Column(name = "billing_month", nullable = false)
     private Integer billingMonth;
 
+    @Column(name = "billed_to_person_id")
+    private Long billedToPersonId;
+
+    @Column(name = "billed_to_name_snapshot", length = 100)
+    private String billedToNameSnapshot;
+
+    @Builder.Default
+    @Column(name = "adjustment_sequence", nullable = false, columnDefinition = "integer default 0")
+    private Integer adjustmentSequence = 0;
+
+    @Column(name = "adjustment_of_invoice_id")
+    private Long adjustmentOfInvoiceId;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 
@@ -78,6 +91,9 @@ public class Invoice {
 
     @PrePersist
     protected void onCreate() {
+        if (adjustmentSequence == null) {
+            adjustmentSequence = 0;
+        }
         if (createdAt == null) {
             createdAt = OffsetDateTime.now(TimeConfig.ZONE);
         }

@@ -90,6 +90,26 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
                                    @Param("toPaidAtExclusive") OffsetDateTime toPaidAtExclusive,
                                    Pageable pageable);
 
+    @EntityGraph(attributePaths = {"apartment", "receivedBy", "receivedBy.person"})
+    @Query("""
+            select distinct p from Payment p
+            where p.paidAt >= :fromPaidAt
+              and p.paidAt < :toPaidAtExclusive
+              and (
+                  p.apartment.id in :apartmentIds
+                  or exists (
+                      select pa.id from PaymentAllocation pa
+                      where pa.payment = p and pa.invoice.billedToPersonId = :personId
+                  )
+              )
+            order by p.paidAt desc, p.id desc
+            """)
+    Page<Payment> findMineForPersonFiltered(@Param("personId") Long personId,
+                                            @Param("apartmentIds") Collection<Long> apartmentIds,
+                                            @Param("fromPaidAt") OffsetDateTime fromPaidAt,
+                                            @Param("toPaidAtExclusive") OffsetDateTime toPaidAtExclusive,
+                                            Pageable pageable);
+
     @EntityGraph(attributePaths = {
             "apartment",
             "receivedBy",

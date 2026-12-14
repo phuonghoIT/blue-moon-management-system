@@ -13,7 +13,8 @@ Tai lieu duoc doi chieu truc tiep voi ma nguon hien tai trong `backend/src/main/
 | Chiến dịch | Da co tạo, danh sách, xem và đổi trạng thái `/api/campaigns` |
 | Đóng góp | Da co tạo, danh sách, xem và đổi trạng thái `/api/contributions` |
 | Đăng nhập JWT | Da co `/api/auth/login` va Bearer filter |
-| Hóa đơn định kỳ | Đã có tạo bảng kê theo tháng, truy vấn phân trang và tính trạng thái/công nợ |
+| Hóa đơn định kỳ | Đã có tạo bảng kê theo tháng cho căn hộ có chủ sở hữu hiệu lực ở đầu kỳ; gồm phí theo m², xe đăng ký giao với tháng và điện/nước/internet |
+| V2 phương tiện/tiện ích | Đã có quản lý đăng ký xe và nhập tiền tiện ích theo căn hộ/kỳ; khoản chưa nhập mặc định bằng 0 khi lập hóa đơn |
 | Thanh toán/biên lai | Đã có ghi nhận tiền mặt/chuyển khoản, phân bổ vào hóa đơn/đóng góp, audit và xuất PDF |
 | Tra cứu lịch sử/công nợ | Đã có API riêng cho manager và cư dân; lọc kỳ, căn hộ, trạng thái và còn nợ |
 | Báo cáo/export | Đã có báo cáo thu-chi và export nhân khẩu PDF/XLSX |
@@ -25,7 +26,7 @@ Tai lieu duoc doi chieu truc tiep voi ma nguon hien tai trong `backend/src/main/
 
 Backend la ung dung REST API quan ly cu dan va can ho, duoc viet bang Java va Spring Boot. Ma nguon nam trong `backend/`; package goc la `com.example.demo`.
 
-Theo source hiện tại, backend đã có REST API cho căn hộ, cư dân/cư trú, cấu hình phí, chiến dịch/đóng góp, hóa đơn, thanh toán, khoản chi, báo cáo và export nhân khẩu. Hệ thống chỉ có hai role `MANAGER` và `RESIDENT`; các nghiệp vụ quản trị/kế toán/thu quỹ do `MANAGER` thực hiện, cư dân chỉ xem dữ liệu hộ mình.
+Theo source hiện tại, backend đã có REST API cho căn hộ, cư dân/cư trú, ownership, cấu hình phí, chiến dịch/đóng góp, phương tiện, tiện ích, hóa đơn, thanh toán, khoản chi, báo cáo và export nhân khẩu. Hệ thống chỉ có hai role `MANAGER` và `RESIDENT`; các nghiệp vụ quản trị/kế toán/thu quỹ do `MANAGER` thực hiện. Resident xem dữ liệu thuộc căn hộ đang cư trú hoặc đang sở hữu.
 
 ### Giao diện frontend hiện có
 
@@ -37,11 +38,14 @@ Frontend là ứng dụng React 19/Vite trong `frontend/`, gọi API qua Axios v
 | Nhân khẩu | Manager quản lý hồ sơ cư trú và xuất danh sách PDF/XLSX; cư dân xem các residency hiện hành của mình |
 | Biểu phí | Manager xem/sửa biểu phí, xem lịch sử và lập hóa đơn theo tháng/năm; cư dân chỉ xem biểu phí và lịch sử |
 | Quỹ đóng góp | Manager quản lý chiến dịch và khoản đóng góp; cư dân xem chiến dịch và khoản đóng góp thuộc hộ mình |
+| Phí gửi xe và tiện ích V2 | Manager đăng ký/ngừng phương tiện, nhập tiền điện/nước/internet theo căn hộ và kỳ thu |
 | Lịch sử nộp phí | Tra cứu công nợ, hóa đơn, lịch sử thanh toán và mở PDF biên lai; manager có thêm luồng ghi nhận thanh toán |
 | Báo cáo tài chính | Xem và xuất PDF báo cáo thu-chi, ghi nhận khoản chi |
 | Tài khoản | Đăng nhập, manager tạo tài khoản và người dùng đổi mật khẩu |
 
 Luồng ghi nhận thanh toán cho manager cho phép chọn căn hộ, chọn các hóa đơn/khoản đóng góp còn nợ hoặc chiến dịch đang mở, nhập số tiền phân bổ, chọn tiền mặt/chuyển khoản và mở PDF biên lai sau khi thành công.
+
+Hóa đơn định kỳ chỉ được tạo cho căn hộ có chủ sở hữu hiệu lực tại ngày đầu kỳ thu và diện tích lớn hơn 0. Căn `EMPTY` vẫn được tính nếu có chủ sở hữu. Hóa đơn ghi snapshot chủ sở hữu, đơn giá, diện tích, số phương tiện và tiền tiện ích tại kỳ đó. Phí gửi xe tính đủ tháng nếu thời gian đăng ký giao với bất kỳ ngày nào trong tháng (xe máy 70.000 VNĐ/tháng, ô tô 1.200.000 VNĐ/tháng); tiền điện, nước và internet do Manager nhập theo từng căn hộ. Khoản tiện ích chưa nhập được tính bằng 0.
 
 Giao diện ownership gợi ý hồ sơ cư dân hiện hành và cho phép nhập `personId` thủ công. Backend yêu cầu `personId` phải tồn tại trong `people`; hiện chưa có màn hình frontend riêng để tìm kiếm/tạo hồ sơ người không cư trú.
 
@@ -300,17 +304,29 @@ Các endpoint campaign yêu cầu đăng nhập; tạo/cập nhật campaign ch�
 
 | Method | Endpoint | Quyền | Mô tả |
 |---|---|---|---|
-| `POST` | `/api/invoices/generate` | `MANAGER` | Lập bảng kê theo `billingYear`/`billingMonth`, chặn lập trùng và lưu snapshot đơn giá/diện tích |
+| `POST` | `/api/invoices/generate` | `MANAGER` | Lập hóa đơn chính theo `billingYear`/`billingMonth`, chặn lập trùng và snapshot các khoản |
 | `GET` | `/api/invoices` | `MANAGER` | Lọc theo `year`, `month`, `apartmentId`, `status`, `outstandingOnly`; có phân trang |
-| `GET` | `/api/invoices/mine` | `RESIDENT` | Lịch sử hóa đơn của căn hộ cư trú hiện hành; hỗ trợ kỳ và trạng thái |
+| `GET` | `/api/invoices/mine` | `RESIDENT` | Lịch sử hóa đơn của căn hộ cư trú hoặc sở hữu hiện hành; hỗ trợ kỳ và trạng thái |
 | `GET` | `/api/payments/apartments/{id}/payable-items` | `MANAGER` | Hóa đơn và đóng góp còn phải thu của căn hộ |
 | `POST` | `/api/payments` | `MANAGER` | Ghi nhận tiền mặt/chuyển khoản, phân bổ khoản thu, lưu người thu và audit |
 | `GET` | `/api/payments` | `MANAGER` | Lọc lịch sử theo căn hộ/khoảng ngày; có phân trang |
-| `GET` | `/api/payments/mine` | `RESIDENT` | Lịch sử thanh toán thuộc căn hộ cư trú hiện hành |
+| `GET` | `/api/payments/mine` | `RESIDENT` | Lịch sử thanh toán thuộc căn hộ cư trú hoặc sở hữu hiện hành |
 | `GET` | `/api/payments/{id}/receipt/pdf` | `MANAGER` | Xem/tải PDF biên lai |
 | `GET` | `/api/payments/mine/{id}/receipt/pdf` | `RESIDENT` | Xem/tải PDF biên lai của chính hộ |
 
 `InvoiceStatus` được suy ra từ tổng dòng hóa đơn và payment allocations đã xác nhận (`UNPAID`, `PARTIAL`, `PAID`). `outstandingOnly=true` lọc cả hóa đơn chưa trả và trả một phần ngay trong truy vấn phân trang.
+
+### Phương tiện và khoản tiện ích (V2)
+
+| Method | Endpoint | Quyền | Mô tả |
+|---|---|---|---|
+| `GET` | `/api/vehicles?apartmentId=` | `MANAGER` | Xem lịch sử đăng ký phương tiện, lọc theo căn hộ |
+| `POST` | `/api/vehicles` | `MANAGER` | Đăng ký xe máy/ô tô cho căn hộ |
+| `PATCH` | `/api/vehicles/{id}/close` | `MANAGER` | Kết thúc đăng ký xe; giữ lịch sử |
+| `GET` | `/api/utility-charges?apartmentId=&year=&month=` | `MANAGER` | Xem các khoản điện/nước/internet; chưa có dữ liệu trả về 0 |
+| `PUT` | `/api/utility-charges` | `MANAGER` | Ghi/cập nhật tiền tiện ích theo căn hộ và kỳ thu |
+
+Khi lập hóa đơn, xe được tính đủ tháng nếu thời hạn đăng ký giao với bất kỳ ngày nào trong tháng. Đăng ký xe sau khi hóa đơn đã tạo sẽ bổ sung dòng phí vào hóa đơn chưa thanh toán đủ; nếu hóa đơn đã thanh toán đủ, hệ thống tạo hóa đơn điều chỉnh riêng cùng kỳ. Nếu chưa có bản ghi tiện ích cho căn hộ/kỳ thu, hệ thống tạo các dòng điện/nước/internet bằng 0. Khi Manager cập nhật tiền tiện ích sau khi hóa đơn đã lập, service đồng bộ các dòng tương ứng vào hóa đơn chưa trả đủ hoặc tạo adjustment cùng kỳ nếu các hóa đơn đã trả đủ; không cho giảm tổng hóa đơn xuống thấp hơn số đã thu. Các khoản V2 trở thành dòng của hóa đơn nên payment vẫn phân bổ vào invoice như trước.
 
 Khi ghi payment, service lấy PostgreSQL transaction-scoped advisory lock theo căn hộ trước khi tính công nợ và ghi allocation. Lock key là `bigint` hash của namespace `payments` cùng `apartmentId`, giúp serialize các request thu tiền đồng thời trên cùng căn hộ. Integration test kiểm tra lock với ID kiểu `bigint`.
 
@@ -395,6 +411,24 @@ docker compose up -d
 
 `docker-compose.yml` chay PostgreSQL 15, tao database `bluemoon_db`, expose port `5432` va luu du lieu trong Docker volume `postgres_data`. Cau hinh ket noi database trong `backend/src/main/resources/application.properties` can khop voi database nay.
 
+Với database đã có dữ liệu, áp dụng migration V2 để tạo bảng phương tiện/tiện ích, thêm snapshot chủ sở hữu và mở rộng dòng hóa đơn:
+
+```bash
+docker compose exec -T postgres_db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+  < backend/src/main/resources/db/manual/20261214_v2_billing.sql
+```
+
+Migration giữ nguyên invoice/payment đã có; các cột snapshot V2 của hóa đơn cũ để `NULL` và API vẫn trả dữ liệu từ snapshot cũ.
+
+Để tạo bộ dữ liệu demo V2 sau khi schema được tạo mới:
+
+```bash
+docker compose exec -T postgres_db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+  < backend/src/main/resources/db/manual/20261214_seed_v2_demo.sql
+```
+
+Sau đó đăng nhập bằng `manager / 123456` và gọi `POST /api/invoices/generate` với `{"billingYear":2027,"billingMonth":1}`. `ddl-auto=create` sẽ xóa và tạo lại schema mỗi lần khởi động; sau khi tạo schema và nạp data, đổi cấu hình sang `update` (hoặc `validate`) trước khi khởi động lại.
+
 ### Khoi dong backend
 
 Tai thu muc goc repository:
@@ -432,7 +466,7 @@ Trong `application.properties`:
 
 `CorsConfig` dang ap dung cho tat ca path, cho phep moi origin pattern, cac HTTP method pho bien va moi header; dong thoi cho phep credentials. Can gioi han origin truoc khi dua vao moi truong production.
 
-Spring Security stateless, mặc định yêu cầu xác thực và chỉ cho login/preflight public. Method authorization giới hạn vai trò trên các endpoint nghiệp vụ. `MANAGER` quản lý hóa đơn, thanh toán, khoản chi và báo cáo; `RESIDENT` chỉ đọc hóa đơn, thanh toán, biên lai và contributions thuộc residency hiện hành gắn với `User.person`.
+Spring Security stateless, mặc định yêu cầu xác thực và chỉ cho login/preflight public. Method authorization giới hạn vai trò trên các endpoint nghiệp vụ. `MANAGER` quản lý hóa đơn, thanh toán, khoản chi và báo cáo; `RESIDENT` chỉ đọc dữ liệu tự phục vụ thuộc residency hiện hành hoặc ownership hiện hành gắn với `User.person`.
 
 Nếu database đã có account `ACCOUNTANT` hoặc `CASHIER`, chạy script một lần `backend/src/main/resources/db/manual/20261212_migrate_to_two_roles.sql` trước khi deploy source enum hai role; script chuyển các account này thành `MANAGER`.
 
@@ -440,14 +474,14 @@ Thong tin ket noi va secrets nen duoc quan ly qua environment variables hoac sec
 
 ## 9. Cac diem chua hoan thien
 
-- **EP-01 - Căn hộ và cư dân:** CRUD căn hộ đã có tại `/api/apartments`; service kiểm tra số phòng, diện tích, trùng mã và ràng buộc khóa ngoại khi xóa. Resident API đã có tạo/xem/PATCH/xóa mềm, nhưng chưa chuẩn hóa exception cho PATCH/DELETE khi không tìm thấy cư trú và chưa có audit thay đổi cư trú.
-- **EP-02 - Danh muc khoan thu:** Da co entity/repository/API cau hinh phi dich vu va phi quan ly theo m2, lich su don gia va audit log (PBI-03). Da co API campaign/contribution (PBI-04); chua co luong thanh toan thuc te cho cac khoan nay.
-- **EP-03 - Lap hoa don va thu phi:** Da co lap bang ke, snapshot don gia, ghi nhan payment, phan bo vao invoice/contribution, cong no dong, audit va PDF bien lai.
-- **EP-04 - Tra cuu va bao cao:** Da co lich su invoice/payment cho manager va cu dan, loc trang thai/con no, bao cao thu-chi theo ngay va export nhan khau PDF.
+- **EP-01 - Căn hộ và cư dân:** CRUD căn hộ đã có tại `/api/apartments`; Resident API đã có tạo/xem/PATCH/xóa mềm và ghi audit. `PATCH`/`DELETE` cư dân vẫn chưa chuẩn hóa lỗi không tìm thấy thành `404`.
+- **EP-02 - Danh mục khoản thu:** Đã có cấu hình phí dịch vụ/phí quản lý, campaign và contribution. Thanh toán hỗ trợ phân bổ vào invoice và contribution.
+- **EP-03 - Lập hóa đơn và thu phí:** Đã có lập hóa đơn chính cho căn hộ có chủ sở hữu hiệu lực tại đầu kỳ; đăng ký xe đến muộn được bổ sung vào hóa đơn chưa trả đủ hoặc tạo hóa đơn điều chỉnh cùng kỳ nếu hóa đơn đã trả đủ.
+- **EP-04 - Tra cứu và báo cáo:** Đã có lịch sử invoice/payment cho Manager và Resident; self-service áp dụng cho căn hộ cư trú hoặc sở hữu hiện hành. Có báo cáo thu-chi và export nhân khẩu PDF/XLSX.
 - **EP-05 - Tài khoản:** Đã có login, manager-provisioned account creation, đổi mật khẩu BCrypt, JWT và hai role `MANAGER`/`RESIDENT`. Chưa có refresh token hoặc revoke access token tức thời.
 - **NFR-01 - Bảo mật:** Chỉ có role `MANAGER`/`RESIDENT`; controller invoice/payment/report/expense dùng role checks. Cư dân chỉ truy cập dữ liệu của mình qua endpoint `/me` và `/mine`.
 - **NFR-02 - Hieu nang:** Chua co kiem thu/xac nhan muc tieu tim kiem va nap bang ke duoi 3 giay voi 10.000 ban ghi.
-- **NFR-03 - Audit Trail:** Có audit cho cấu hình phí, batch tạo invoice, payment và khoản chi; thay đổi cư trú/tài khoản chưa có audit đầy đủ. Endpoint fee config hiện ghi actor mặc định `system`.
+- **NFR-03 - Audit Trail:** Có audit cho cấu hình phí, batch tạo invoice, payment, khoản chi, cư trú, ownership, đăng ký xe và khoản tiện ích. Quản lý tài khoản chưa có audit log đầy đủ.
 - **NFR-04 - Khả năng sử dụng:** Giao diện tiếng Việt; frontend hiện có luồng ghi nhận thanh toán, nhưng tiêu chí tối đa 4 thao tác và các luồng mới cần kiểm thử thủ công trên trình duyệt.
 - Da co `GlobalExceptionHandler` cho validation, JSON khong hop le, fee config va `ResourceNotFoundException`; 401/403 security responses là JSON nhưng chưa đồng nhất hoàn toàn với `ErrorResponse`. `PATCH`/`DELETE` cư dân vẫn ném `RuntimeException` khi không tìm thấy cư trú, nên chưa trả 404 nhất quán.
 - Chua co migration schema hoac cau hinh profiles rieng cho local/test/production; `ddl-auto=update` khong nen dung production.
