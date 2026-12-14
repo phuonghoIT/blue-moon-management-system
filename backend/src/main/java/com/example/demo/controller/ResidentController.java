@@ -22,8 +22,9 @@ public class ResidentController {
 
     @PostMapping
     @PreAuthorize("hasRole('MANAGER')")
-    public ResponseEntity<ResidentResponseDTO> createResident(@RequestBody ResidentRequestDTO dto) {
-        var result = residentService.createResident(dto);
+    public ResponseEntity<ResidentResponseDTO> createResident(
+            @RequestBody ResidentRequestDTO dto, Authentication authentication) {
+        var result = residentService.createResident(dto, authentication.getName());
         return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
 
@@ -54,15 +55,16 @@ public class ResidentController {
     @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<ResidentResponseDTO> updateResidentPartially(
             @PathVariable Long id,
-            @RequestBody ResidentRequestDTO dto) {
-        ResidentResponseDTO result = residentService.patchResident(id, dto);
+            @RequestBody ResidentRequestDTO dto,
+            Authentication authentication) {
+        ResidentResponseDTO result = residentService.patchResident(id, dto, authentication.getName());
         return ResponseEntity.ok(result);
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('MANAGER')")
-    public ResponseEntity<Void> softDeleteResident(@PathVariable Long id){
-        residentService.softDeleteResident(id);
+    public ResponseEntity<Void> softDeleteResident(@PathVariable Long id, Authentication authentication){
+        residentService.softDeleteResident(id, authentication.getName());
         return ResponseEntity.noContent().build();
     }
 

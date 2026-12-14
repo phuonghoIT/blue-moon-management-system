@@ -121,9 +121,9 @@ Tong hoa don la tong `amount` cua cac dong. Cac gia tri snapshot khong cap nhat 
 
 ### `campaigns` va `contributions`
 
-| Bang              | Cot chinh                                                                                            |
-| ----------------- | ---------------------------------------------------------------------------------------------------- |
-| `campaigns`     | `id` PK, `name`, `description`, `start_date`, `end_date`, `suggested_amount`, `status` (`OPEN`, `CLOSED`, `CANCELLED`) |
+| Bang              | Cot chinh                                                                                                                                      |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `campaigns`     | `id` PK, `name`, `description`, `start_date`, `end_date`, `suggested_amount`, `status` (`OPEN`, `CLOSED`, `CANCELLED`)     |
 | `contributions` | `id` PK, `campaign_id` FK, `apartment_id` FK, `amount`, `status` (`PENDING`, `PARTIAL`, `PAID`, `CANCELLED`), `created_at` |
 
 `contributions` la khoan dong gop can thu/da cam ket cua mot can ho trong mot dot. Khoan dong gop phat sinh tai luc thu tien co the duoc tao va phan bo trong cung mot transaction.
@@ -139,15 +139,15 @@ Moi allocation tham chieu **dung mot** trong `invoice_id` hoac `contribution_id`
 
 ### `expenses`
 
-| Cot | Kieu / y nghia |
-|---|---|
-| `id` | BIGINT PK |
-| `category` | VARCHAR(100) NOT NULL |
-| `description` | VARCHAR(500) NULL |
-| `amount` | NUMERIC(14,2) NOT NULL, lon hon 0 |
-| `expense_date` | DATE NOT NULL |
-| `recorded_by_user_id` | FK -> `app_users.id`, NOT NULL |
-| `created_at` | TIMESTAMPTZ NOT NULL |
+| Cot                     | Kieu / y nghia                    |
+| ----------------------- | --------------------------------- |
+| `id`                  | BIGINT PK                         |
+| `category`            | VARCHAR(100) NOT NULL             |
+| `description`         | VARCHAR(500) NULL                 |
+| `amount`              | NUMERIC(14,2) NOT NULL, lon hon 0 |
+| `expense_date`        | DATE NOT NULL                     |
+| `recorded_by_user_id` | FK -> `app_users.id`, NOT NULL  |
+| `created_at`          | TIMESTAMPTZ NOT NULL              |
 
 Khoan chi chi duoc tao boi `MANAGER`; tao moi duoc ghi `AuditLog`. Bao cao thu tinh tu cac payment da xac nhan trong khoang ngay, bao cao chi tinh tu `expense_date`; so thuần = tổng thu - tổng chi.
 

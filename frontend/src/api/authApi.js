@@ -7,6 +7,14 @@ const authApi = axios.create({
   },
 })
 
+const clearStoredAuth = () => {
+  for (const storage of [localStorage, sessionStorage]) {
+    storage.removeItem('accessToken')
+    storage.removeItem('username')
+    storage.removeItem('role')
+  }
+}
+
 authApi.interceptors.request.use((config) => {
   if (config.method?.toLowerCase() === 'post' && config.url === '/api/auth/login') {
     return config
@@ -15,6 +23,17 @@ authApi.interceptors.request.use((config) => {
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
+
+authApi.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401 && error.config?.url !== '/api/auth/login') {
+      clearStoredAuth()
+      window.dispatchEvent(new Event('auth:unauthorized'))
+    }
+    return Promise.reject(error)
+  },
+)
 
 export const login = async ({ username, password }) => {
   const response = await authApi.post('/api/auth/login', { username, password })
@@ -30,12 +49,7 @@ export const changePassword = async ({ currentPassword, newPassword }) => {
 }
 
 export const logout = () => {
-  localStorage.removeItem('accessToken')
-  sessionStorage.removeItem('accessToken')
-  localStorage.removeItem('username')
-  sessionStorage.removeItem('username')
-  localStorage.removeItem('role')
-  sessionStorage.removeItem('role')
+  clearStoredAuth()
 }
 
 export const createAccount = async ({ username, password, role, personId }) => {
