@@ -312,6 +312,8 @@ Các endpoint campaign yêu cầu đăng nhập; tạo/cập nhật campaign ch�
 
 `InvoiceStatus` được suy ra từ tổng dòng hóa đơn và payment allocations đã xác nhận (`UNPAID`, `PARTIAL`, `PAID`). `outstandingOnly=true` lọc cả hóa đơn chưa trả và trả một phần ngay trong truy vấn phân trang.
 
+Khi ghi payment, service lấy PostgreSQL transaction-scoped advisory lock theo căn hộ trước khi tính công nợ và ghi allocation. Lock key là `bigint` hash của namespace `payments` cùng `apartmentId`, giúp serialize các request thu tiền đồng thời trên cùng căn hộ. Integration test kiểm tra lock với ID kiểu `bigint`.
+
 ### Bao cao va xuat du lieu (PBI-08)
 
 | Method | Endpoint | Quyền | Mô tả |
@@ -461,6 +463,7 @@ Thong tin ket noi va secrets nen duoc quan ly qua environment variables hoac sec
 - `backend/src/main/java/com/example/demo/controller/FeeConfigController.java` va `service/FeeConfigService.java`: API cau hinh don gia, ngay hieu luc va audit.
 - `backend/src/main/java/com/example/demo/controller/CampaignController.java`, `ContributionController.java`: API dot dong gop va khoan dong gop.
 - `backend/src/main/java/com/example/demo/controller/InvoiceController.java`, `PaymentController.java`: API bảng kê, công nợ, thanh toán và biên lai.
+- `backend/src/main/java/com/example/demo/repository/PaymentRepository.java`: truy vấn thanh toán và advisory lock theo căn hộ.
 - `backend/src/main/java/com/example/demo/controller/ExpenseController.java`, `ReportController.java`: API khoản chi, báo cáo và export nhân khẩu.
 - `backend/src/main/java/com/example/demo/controller/AuthController.java`: endpoint `POST /api/auth/login`.
 - `backend/src/main/java/com/example/demo/service/UserService.java`: xac minh mat khau va tao response login.
@@ -471,6 +474,7 @@ Thong tin ket noi va secrets nen duoc quan ly qua environment variables hoac sec
 - `backend/src/main/java/com/example/demo/config/CorsConfig.java`: cau hinh CORS.
 - `backend/src/test/java/com/example/demo/DemoApplicationTests.java`: test context Spring.
 - `backend/src/test/java/com/example/demo/service/ApartmentServiceTest.java`, `controller/ApartmentControllerTest.java`: test module can ho.
+- `backend/src/test/java/com/example/demo/DemoApplicationTests.java`: kiểm tra Spring context và advisory lock cho payment.
 - `frontend/src/pages/ApartmentPage.jsx`: CRUD căn hộ và giao diện lịch sử/chuyển quyền sở hữu.
 - `frontend/src/pages/FeeConfigPage.jsx`: cấu hình biểu phí và lập hóa đơn định kỳ.
 - `frontend/src/pages/CampaignPage.jsx`: quản lý chiến dịch và khoản đóng góp.
