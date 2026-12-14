@@ -5,6 +5,14 @@ export const getFinancialReport = async ({ fromDate, toDate }) => {
   return response.data
 }
 
+export const downloadFinancialReport = async ({ fromDate, toDate }) => {
+  const response = await authApi.get('/api/reports/financial/export.pdf', {
+    params: { fromDate, toDate },
+    responseType: 'blob',
+  })
+  return response.data
+}
+
 export const getExpenses = async ({ fromDate, toDate, page = 0, size = 100 } = {}) => {
   const response = await authApi.get('/api/expenses', {
     params: { fromDate, toDate, page, size },

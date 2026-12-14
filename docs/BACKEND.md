@@ -34,11 +34,11 @@ Frontend là ứng dụng React 19/Vite trong `frontend/`, gọi API qua Axios v
 | Màn hình | Chức năng |
 |---|---|
 | Căn hộ | CRUD căn hộ; xem lịch sử sở hữu, thêm chủ sở hữu, chuyển chủ và đóng quyền sở hữu |
-| Nhân khẩu | Manager quản lý hồ sơ cư trú; cư dân xem các residency hiện hành của mình |
+| Nhân khẩu | Manager quản lý hồ sơ cư trú và xuất danh sách PDF/XLSX; cư dân xem các residency hiện hành của mình |
 | Biểu phí | Manager xem/sửa biểu phí, xem lịch sử và lập hóa đơn theo tháng/năm; cư dân chỉ xem biểu phí và lịch sử |
 | Quỹ đóng góp | Manager quản lý chiến dịch và khoản đóng góp; cư dân xem chiến dịch và khoản đóng góp thuộc hộ mình |
 | Lịch sử nộp phí | Tra cứu công nợ, hóa đơn, lịch sử thanh toán và mở PDF biên lai; manager có thêm luồng ghi nhận thanh toán |
-| Báo cáo tài chính | Xem báo cáo thu-chi, ghi nhận khoản chi và xuất danh sách nhân khẩu PDF/XLSX |
+| Báo cáo tài chính | Xem và xuất PDF báo cáo thu-chi, ghi nhận khoản chi |
 | Tài khoản | Đăng nhập, manager tạo tài khoản và người dùng đổi mật khẩu |
 
 Luồng ghi nhận thanh toán cho manager cho phép chọn căn hộ, chọn các hóa đơn/khoản đóng góp còn nợ hoặc chiến dịch đang mở, nhập số tiền phân bổ, chọn tiền mặt/chuyển khoản và mở PDF biên lai sau khi thành công.
@@ -321,10 +321,11 @@ Khi ghi payment, service lấy PostgreSQL transaction-scoped advisory lock theo 
 | `POST` | `/api/expenses` | `MANAGER` | Ghi nhận khoản chi; mỗi khoản có người tạo và AuditLog |
 | `GET` | `/api/expenses?fromDate=&toDate=` | `MANAGER` | Danh sách khoản chi có phân trang |
 | `GET` | `/api/reports/financial?fromDate=&toDate=` | `MANAGER` | Tổng thu từ payment xác nhận, tổng chi, thuần và số lượng giao dịch/khoản chi |
+| `GET` | `/api/reports/financial/export.pdf?fromDate=&toDate=` | `MANAGER` | Xuất PDF tổng hợp thu, chi, thuần và số lượng giao dịch trong kỳ |
 | `GET` | `/api/reports/residents/export.pdf` | `MANAGER` | PDF danh sách nhân khẩu hiện đang cư trú, gồm mã phòng, họ tên, ngày sinh, CCCD và tình trạng |
 | `GET` | `/api/reports/residents/export.xlsx` | `MANAGER` | XLSX danh sách nhân khẩu hiện đang cư trú, có lọc và cố định hàng tiêu đề |
 
-Khoảng ngày báo cáo tính inclusive theo `Asia/Ho_Chi_Minh`. PDF và XLSX xuất cùng tập cư dân hiện đang cư trú.
+Khoảng ngày báo cáo tính inclusive theo `Asia/Ho_Chi_Minh`. Financial PDF hiển thị tổng thu, tổng chi, thuần và số lượng giao dịch; PDF/XLSX nhân khẩu xuất cùng tập cư dân hiện đang cư trú.
 
 ### Dang nhap va JWT (PBI-09/10)
 
@@ -479,5 +480,7 @@ Thong tin ket noi va secrets nen duoc quan ly qua environment variables hoac sec
 - `frontend/src/pages/FeeConfigPage.jsx`: cấu hình biểu phí và lập hóa đơn định kỳ.
 - `frontend/src/pages/CampaignPage.jsx`: quản lý chiến dịch và khoản đóng góp.
 - `frontend/src/pages/HistoryPage.jsx`: tra cứu hóa đơn/thanh toán và giao diện manager thu tiền.
+- `frontend/src/pages/FinancePage.jsx`: báo cáo thu-chi, ghi nhận khoản chi và xuất PDF báo cáo tài chính.
+- `frontend/src/pages/ResidentPage.jsx`: quản lý nhân khẩu và xuất danh sách PDF/XLSX.
 - `frontend/src/api/ownershipApi.js`, `contributionApi.js`, `historyApi.js`: các API client ownership, contributions, hóa đơn và thanh toán.
 - `frontend/src/App.jsx`, `frontend/src/components/AppSidebar.jsx`: điều hướng trang theo vai trò, bao gồm cư dân xem biểu phí.

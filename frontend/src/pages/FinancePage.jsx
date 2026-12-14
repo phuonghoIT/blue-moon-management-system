@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react'
 import AppSidebar from '../components/AppSidebar.jsx'
 import {
   createExpense,
-  downloadResidentReport,
-  downloadResidentSpreadsheet,
+  downloadFinancialReport,
   getExpenses,
   getFinancialReport,
 } from '../api/reportApi.js'
 import '../styles/finance.css'
+import '../styles/report-exports.css'
 
 const localDate = (date) => {
   const year = date.getFullYear()
@@ -41,6 +41,7 @@ export default function FinancePage({ onLogout, onNavigate }) {
   const [report, setReport] = useState(null)
   const [expenses, setExpenses] = useState([])
   const [loading, setLoading] = useState(false)
+  const [exportingPdf, setExportingPdf] = useState(false)
   const [message, setMessage] = useState(null)
 
   const loadData = async (clearMessage = true) => {
@@ -105,37 +106,21 @@ export default function FinancePage({ onLogout, onNavigate }) {
     }
   }
 
-  const exportResidents = async () => {
+  const exportReportPdf = async () => {
+    setExportingPdf(true)
     try {
-      const blob = await downloadResidentReport()
+      const blob = await downloadFinancialReport(period)
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
-      link.download = 'danh-sach-nhan-khau.pdf'
+      link.download = `bao-cao-tai-chinh-${period.fromDate}-den-${period.toDate}.pdf`
       link.click()
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
     } catch (error) {
-      setMessage({ type: 'error', text: error.response?.data?.message || 'Không thể xuất danh sách.' })
+      setMessage({ type: 'error', text: error.response?.data?.message || 'Không thể xuất báo cáo tài chính PDF.' })
+    } finally {
+      setExportingPdf(false)
     }
-  }
-
-  const exportResidentsXlsx = async () => {
-    try {
-      const blob = await downloadResidentSpreadsheet()
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = 'danh-sach-nhan-khau.xlsx'
-      link.click()
-      window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
-    } catch (error) {
-      setMessage({ type: 'error', text: error.response?.data?.message || 'Không thể xuất danh sách Excel.' })
-    }
-  }
-
-  const handleLogout = () => {
-    logout()
-    onLogout?.()
   }
 
   return (
@@ -152,8 +137,9 @@ export default function FinancePage({ onLogout, onNavigate }) {
           <label>Từ ngày<input type="date" value={period.fromDate} onChange={(event) => setPeriod({ ...period, fromDate: event.target.value })} /></label>
           <label>Đến ngày<input type="date" value={period.toDate} onChange={(event) => setPeriod({ ...period, toDate: event.target.value })} /></label>
           <button type="button" onClick={loadData} disabled={loading}>Xem báo cáo</button>
-          <button type="button" className="finance-export" onClick={exportResidents}>↓ Xuất nhân khẩu PDF</button>
-          <button type="button" className="finance-export" onClick={exportResidentsXlsx}>↓ Xuất nhân khẩu Excel</button>
+          <button type="button" className="finance-export" onClick={exportReportPdf} disabled={exportingPdf}>
+            {exportingPdf ? 'Đang xuất PDF...' : '↓ Xuất báo cáo PDF'}
+          </button>
         </div>
 
         {message && <div className={`finance-message ${message.type}`}>{message.text}</div>}
