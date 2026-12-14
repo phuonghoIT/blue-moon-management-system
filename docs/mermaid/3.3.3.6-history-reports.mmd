@@ -1,0 +1,97 @@
+classDiagram
+    class HistoryPage {
+        <<boundary>>
+        +loadInvoices()
+        +loadPayments()
+        +openPdf(paymentId)
+    }
+    class FinancePage {
+        <<boundary>>
+        +loadData()
+        +submitExpense()
+        +exportReportPdf()
+    }
+    class ResidentPage {
+        <<boundary>>
+        +exportResidents(format)
+    }
+    class HistoryApi {
+        <<boundary>>
+        +getInvoices(filters)
+        +getMyInvoices(filters)
+        +getPayments(filters)
+        +getMyPayments(filters)
+    }
+    class ReportApi {
+        <<boundary>>
+        +getFinancialReport(fromDate, toDate)
+        +downloadFinancialReport(fromDate, toDate)
+        +getExpenses(filters)
+        +createExpense(request)
+        +downloadResidentReport()
+        +downloadResidentSpreadsheet()
+    }
+    class InvoiceController {
+        <<control>>
+        +getInvoices(filters)
+        +getMyInvoices(filters, authentication)
+    }
+    class PaymentController {
+        <<control>>
+        +getPayments(filters)
+        +getMyPayments(filters, authentication)
+        +exportReceiptPdf(id)
+        +exportMyReceiptPdf(id, authentication)
+    }
+    class ReportController {
+        <<control>>
+        +getFinancialReport(fromDate, toDate)
+        +exportFinancialReportPdf(fromDate, toDate)
+        +exportResidentsPdf()
+        +exportResidentsXlsx()
+    }
+    class ExpenseController {
+        <<control>>
+        +createExpense(request, authentication)
+        +getExpenses(filters)
+    }
+    class FinancialReportService {
+        <<control>>
+        +getReport(fromDate, toDate)
+    }
+    class FinancialReportPdfService {
+        <<control>>
+        +exportReport(fromDate, toDate)
+    }
+    class ExpenseService {
+        <<control>>
+        +create(request, actor)
+        +getExpenses(filters)
+    }
+    class ResidentExportPdfService {
+        <<control>>
+        +exportCurrentResidents()
+    }
+    class ResidentExportXlsxService {
+        <<control>>
+        +exportCurrentResidents()
+    }
+
+    HistoryPage --> HistoryApi
+    FinancePage --> ReportApi
+    ResidentPage --> ReportApi : resident exports
+    HistoryApi --> InvoiceController
+    HistoryApi --> PaymentController
+    ReportApi --> ReportController : reports and resident exports
+    ReportApi --> ExpenseController : expense endpoints
+    ReportController --> FinancialReportService
+    ReportController --> FinancialReportPdfService
+    ReportController --> ResidentExportPdfService
+    ReportController --> ResidentExportXlsxService
+    FinancialReportPdfService --> FinancialReportService
+    FinancialReportService --> PaymentRepository
+    FinancialReportService --> ExpenseRepository
+    ExpenseController --> ExpenseService
+    ExpenseService --> ExpenseRepository
+    ResidentExportPdfService --> ResidentRepository
+    ResidentExportXlsxService --> ResidentRepository

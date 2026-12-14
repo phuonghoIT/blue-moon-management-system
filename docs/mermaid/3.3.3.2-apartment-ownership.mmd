@@ -1,0 +1,109 @@
+classDiagram
+    class ApartmentPage {
+        <<boundary>>
+        +loadApartments()
+        +openOwnerships(apartment)
+        +saveOwnership(request)
+        +submitCloseOwnership(id)
+    }
+    class ApartmentApi {
+        <<boundary>>
+        +getApartments()
+        +createApartment(data)
+        +updateApartment(id, data)
+        +deleteApartment(id)
+    }
+    class OwnershipApi {
+        <<boundary>>
+        +getOwnerships(filters)
+        +createOwnership(request)
+        +transferOwnership(request)
+        +closeOwnership(id, validTo)
+    }
+    class ResidentApi {
+        <<boundary>>
+        +getResidents(apartmentId)
+    }
+    class ApartmentController {
+        <<control>>
+        +getAllApartments()
+        +createApartment(data)
+        +updateApartment(id, data)
+        +deleteApartment(id)
+    }
+    class ApartmentOwnershipController {
+        <<control>>
+        +getOwnerships(filters)
+        +create(request, authentication)
+        +transfer(request, authentication)
+        +close(id, request, authentication)
+    }
+    class ApartmentService {
+        <<control>>
+        +getAllApartments()
+        +createApartment(data)
+        +updateApartment(id, data)
+        +deleteApartment(id)
+    }
+    class ApartmentOwnershipService {
+        <<control>>
+        +getOwnerships(filters)
+        +create(request, actor)
+        +transfer(request, actor)
+        +close(id, request, actor)
+    }
+    class ApartmentRepository {
+        <<repository>>
+    }
+    class OwnershipRepository {
+        <<repository>>
+    }
+    class PeopleRepository {
+        <<repository>>
+    }
+    class AuditLogRepository {
+        <<repository>>
+    }
+    class Apartment {
+        <<entity>>
+        +id
+        +roomNumber
+        +areaM2
+        +status derived
+    }
+    class ApartmentOwnership {
+        <<entity>>
+        +id
+        +validFrom
+        +validTo
+    }
+    class People {
+        <<entity>>
+        +id
+        +fullName
+    }
+    class AuditLog {
+        <<entity>>
+        +entityType
+        +entityId
+        +action
+    }
+
+    ApartmentPage --> ApartmentApi : apartment CRUD
+    ApartmentPage --> OwnershipApi : ownership management
+    ApartmentPage --> ResidentApi : resident suggestions
+    ApartmentApi --> ApartmentController : HTTP /api/apartments
+    OwnershipApi --> ApartmentOwnershipController : HTTP /api/ownerships
+    ResidentApi --> ResidentController : HTTP /api/residents
+    ApartmentController --> ApartmentService
+    ApartmentService --> ApartmentRepository
+    ApartmentOwnershipController --> ApartmentOwnershipService
+    ApartmentOwnershipService --> OwnershipRepository
+    ApartmentOwnershipService --> ApartmentRepository
+    ApartmentOwnershipService --> PeopleRepository
+    ApartmentOwnershipService --> AuditLogRepository : writes audit
+    ApartmentRepository --> Apartment
+    OwnershipRepository --> ApartmentOwnership
+    PeopleRepository --> People
+    Apartment "1" --> "0..*" ApartmentOwnership : history
+    People "1" --> "0..*" ApartmentOwnership : owner

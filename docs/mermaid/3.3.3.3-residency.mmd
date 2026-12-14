@@ -1,0 +1,103 @@
+classDiagram
+    class ResidentPage {
+        <<boundary>>
+        +loadResidents()
+        +submitResident()
+        +removeResident(id)
+        +exportResidents(format)
+    }
+    class ResidentApi {
+        <<boundary>>
+        +getResidents(apartmentId)
+        +getMyResidencies()
+        +createResident(data)
+        +updateResident(id, data)
+        +deleteResident(id)
+    }
+    class ReportApi {
+        <<boundary>>
+        +downloadResidentReport()
+        +downloadResidentSpreadsheet()
+    }
+    class ResidentController {
+        <<control>>
+        +createResident(request, authentication)
+        +getAllResidents(apartmentId)
+        +getMyResidencies(authentication)
+        +getResident(id)
+        +updateResidentPartially(id, request, authentication)
+        +softDeleteResident(id, authentication)
+    }
+    class ResidentService {
+        <<control>>
+        +createResident(request, actor)
+        +getAllActiveResidents(apartmentId)
+        +getMyCurrentResidencies(username)
+        +patchResident(id, request, actor)
+        +softDeleteResident(id, actor)
+    }
+    class ReportController {
+        <<control>>
+        +exportResidentsPdf()
+        +exportResidentsXlsx()
+    }
+    class ResidentRepository {
+        <<repository>>
+    }
+    class PeopleRepository {
+        <<repository>>
+    }
+    class ApartmentRepository {
+        <<repository>>
+    }
+    class UserRepository {
+        <<repository>>
+    }
+    class AuditLogRepository {
+        <<repository>>
+    }
+    class People {
+        <<entity>>
+        +id
+        +fullName
+        +nationalId
+        +dateOfBirth
+    }
+    class Residencies {
+        <<entity>>
+        +id
+        +relationshipWithHead
+        +isHouseholdHead
+        +residenceStatus
+        +validFrom
+        +validTo
+    }
+    class Apartment {
+        <<entity>>
+        +id
+        +roomNumber
+    }
+    class AuditLog {
+        <<entity>>
+        +entityType
+        +entityId
+        +action
+        +oldValues
+        +newValues
+    }
+
+    ResidentPage --> ResidentApi
+    ResidentPage --> ReportApi : manager exports
+    ResidentApi --> ResidentController : HTTP /api/residents
+    ReportApi --> ReportController : resident export endpoints
+    ResidentController --> ResidentService
+    ResidentService --> ResidentRepository
+    ResidentService --> PeopleRepository
+    ResidentService --> ApartmentRepository
+    ResidentService --> UserRepository
+    ResidentService --> AuditLogRepository : residency audit
+    ResidentRepository --> Residencies
+    PeopleRepository --> People
+    ApartmentRepository --> Apartment
+    People "1" --> "0..*" Residencies
+    Apartment "1" --> "0..*" Residencies

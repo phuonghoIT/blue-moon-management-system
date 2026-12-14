@@ -1,0 +1,80 @@
+classDiagram
+    class AuthPage {
+        <<boundary>>
+        +handleSubmit()
+        +handleCreateAccount()
+        +switchMode()
+    }
+    class AuthApi {
+        <<boundary>>
+        +login(username, password)
+        +createAccount(request)
+        +changePassword(request)
+        +logout()
+    }
+    class ResidentApi {
+        <<boundary>>
+        +getResidents()
+    }
+    class AuthController {
+        <<control>>
+        +login(request)
+        +createAccount(request)
+        +changePassword(request, authentication)
+    }
+    class UserService {
+        <<control>>
+        +login(request)
+        +createAccount(request)
+        +changePassword(username, request)
+    }
+    class JwtService {
+        <<control>>
+        +generateToken(user)
+        +parseToken(token)
+    }
+    class JwtAuthenticationFilter {
+        <<control>>
+        +doFilterInternal(request, response, chain)
+    }
+    class UserRepository {
+        <<repository>>
+        +findByUsername(username)
+        +existsByPersonId(personId)
+    }
+    class PeopleRepository {
+        <<repository>>
+        +findById(id)
+    }
+    class ResidentController {
+        <<control>>
+        +getAllResidents(apartmentId)
+    }
+    class User {
+        <<entity>>
+        +id
+        +username
+        +passwordHash
+        +role
+        +active
+    }
+    class People {
+        <<entity>>
+        +id
+        +fullName
+        +nationalId
+    }
+
+    AuthPage --> AuthApi : calls
+    AuthPage --> ResidentApi : loads resident choices
+    AuthApi --> AuthController : HTTP /api/auth
+    ResidentApi --> ResidentController : HTTP /api/residents
+    AuthController --> UserService : delegates
+    UserService --> UserRepository : reads/writes
+    UserService --> PeopleRepository : links resident account
+    UserService --> JwtService : issues token
+    JwtAuthenticationFilter --> JwtService : verifies token
+    JwtAuthenticationFilter --> UserRepository : checks active user and role
+    UserRepository --> User : persists
+    PeopleRepository --> People : persists
+    User "0..1" --> "0..1" People : optional profile

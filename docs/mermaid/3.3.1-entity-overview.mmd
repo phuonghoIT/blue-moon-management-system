@@ -1,0 +1,158 @@
+erDiagram
+    PEOPLE ||--o{ RESIDENCIES : has
+    APARTMENTS ||--o{ RESIDENCIES : houses
+    PEOPLE ||--o{ APARTMENT_OWNERSHIPS : owns
+    APARTMENTS ||--o{ APARTMENT_OWNERSHIPS : ownership_history
+    PEOPLE o|--o| APP_USERS : account
+
+    FEE_TYPES ||--o{ FEE_RATES : has_rates
+    APARTMENTS ||--o{ INVOICES : billed
+    INVOICES ||--|{ INVOICE_LINES : contains
+    FEE_TYPES ||--o{ INVOICE_LINES : categorizes
+    FEE_RATES ||--o{ INVOICE_LINES : snapshots
+
+    CAMPAIGNS ||--o{ CONTRIBUTIONS : receives
+    APARTMENTS ||--o{ CONTRIBUTIONS : contributes
+
+    APARTMENTS ||--o{ PAYMENTS : pays
+    APP_USERS ||--o{ PAYMENTS : receives
+    PAYMENTS ||--|{ PAYMENT_ALLOCATIONS : allocates
+    INVOICES o|--o{ PAYMENT_ALLOCATIONS : settles
+    CONTRIBUTIONS o|--o{ PAYMENT_ALLOCATIONS : settles
+
+    APP_USERS ||--o{ EXPENSES : records
+
+    PEOPLE {
+        BIGINT id PK
+        VARCHAR full_name
+        VARCHAR national_id UK
+        DATE date_of_birth
+        VARCHAR phone_number
+        VARCHAR gender
+        TIMESTAMP created_at
+    }
+    APARTMENTS {
+        BIGINT id PK
+        VARCHAR room_number UK
+        INTEGER floor
+        NUMERIC area_m2
+        VARCHAR room_type
+        TIMESTAMP created_at
+    }
+    RESIDENCIES {
+        BIGINT id PK
+        BIGINT person_id FK
+        BIGINT apartment_id FK
+        VARCHAR relationship_with_head
+        BOOLEAN is_household_head
+        VARCHAR residence_status
+        DATE valid_from
+        DATE valid_to
+        TIMESTAMP created_at
+    }
+    APARTMENT_OWNERSHIPS {
+        BIGINT id PK
+        BIGINT person_id FK
+        BIGINT apartment_id FK
+        DATE valid_from
+        DATE valid_to
+        TIMESTAMP created_at
+    }
+    APP_USERS {
+        BIGINT id PK
+        VARCHAR username UK
+        VARCHAR password_hash
+        BIGINT person_id FK
+        VARCHAR role
+        BOOLEAN active
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+    FEE_TYPES {
+        BIGINT id PK
+        VARCHAR code UK
+        VARCHAR name
+        VARCHAR description
+        BOOLEAN active
+    }
+    FEE_RATES {
+        BIGINT id PK
+        BIGINT fee_type_id FK
+        NUMERIC rate_per_m2
+        DATE effective_from
+        DATE effective_to
+    }
+    CAMPAIGNS {
+        BIGINT id PK
+        VARCHAR name
+        VARCHAR description
+        DATE start_date
+        DATE end_date
+        NUMERIC suggested_amount
+        VARCHAR status
+    }
+    CONTRIBUTIONS {
+        BIGINT id PK
+        BIGINT campaign_id FK
+        BIGINT apartment_id FK
+        NUMERIC amount
+        VARCHAR status
+        TIMESTAMP created_at
+    }
+    INVOICES {
+        BIGINT id PK
+        BIGINT apartment_id FK
+        INTEGER billing_year
+        INTEGER billing_month
+        TIMESTAMPTZ created_at
+    }
+    INVOICE_LINES {
+        BIGINT id PK
+        BIGINT invoice_id FK
+        BIGINT fee_type_id FK
+        BIGINT fee_rate_id FK
+        NUMERIC area_snapshot
+        NUMERIC unit_price_snapshot
+        NUMERIC amount
+    }
+    PAYMENTS {
+        BIGINT id PK
+        VARCHAR receipt_number UK
+        BIGINT apartment_id FK
+        VARCHAR payment_method
+        NUMERIC total_amount
+        TIMESTAMPTZ paid_at
+        BIGINT received_by_user_id FK
+        VARCHAR payer_name
+        VARCHAR note
+        VARCHAR status
+    }
+    PAYMENT_ALLOCATIONS {
+        BIGINT id PK
+        BIGINT payment_id FK
+        BIGINT invoice_id FK
+        BIGINT contribution_id FK
+        NUMERIC amount
+    }
+    EXPENSES {
+        BIGINT id PK
+        VARCHAR category
+        VARCHAR description
+        NUMERIC amount
+        DATE expense_date
+        BIGINT recorded_by_user_id FK
+        TIMESTAMPTZ created_at
+    }
+    AUDIT_LOGS {
+        BIGINT id PK
+        BIGINT actor_user_id
+        VARCHAR entity_type
+        BIGINT entity_id
+        VARCHAR action
+        JSONB old_values
+        JSONB new_values
+        TIMESTAMPTZ created_at
+    }
+
+%% Apartment.status and InvoiceStatus are derived values, not persisted columns.
+%% Each payment allocation references exactly one of invoice_id or contribution_id.
