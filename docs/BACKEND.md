@@ -400,7 +400,7 @@ Tai thu muc goc repository:
 ./mvnw -f backend/pom.xml spring-boot:run
 ```
 
-Backend mac dinh chay tai `http://localhost:8080`. Cau hinh local hien co JWT secret trong `application.properties`; chi dung cho local, moi moi truong khac phai override bang bien `JWT_SECRET`. Co the cau hinh thoi han bang `JWT_EXPIRATION_MS` (mac dinh 3.600.000 ms).
+Backend mặc định chạy tại `http://localhost:8081`. Cấu hình database/JWT đọc từ file `.env` ở thư mục gốc hoặc biến môi trường có tiền tố `BLUEMOON_`; `BLUEMOON_JWT_SECRET` phải là secret Base64 đủ dài. Thời hạn token cấu hình bằng `BLUEMOON_JWT_EXPIRATION_MS` (mặc định 3.600.000 ms). Tạo `.env` từ `.env.example` trước khi chạy Compose/backend.
 
 ### Build va test
 
@@ -425,7 +425,7 @@ Trong `application.properties`:
 - `spring.jpa.show-sql=true`: in SQL ra log.
 - `server.port=8080`.
 - Jackson va Hibernate dung timezone `Asia/Ho_Chi_Minh`.
-- JWT secret nen duoc override bang bien moi truong `JWT_SECRET`; khong dung secret local trong production.
+- Không commit `.env`; dùng `BLUEMOON_JWT_SECRET` riêng cho từng môi trường và không dùng credentials local trong production.
 
 `CorsConfig` dang ap dung cho tat ca path, cho phep moi origin pattern, cac HTTP method pho bien va moi header; dong thoi cho phep credentials. Can gioi han origin truoc khi dua vao moi truong production.
 

@@ -192,13 +192,13 @@ Quyen cuoi cung phai theo PO/nhom. Ap dung least privilege: mac dinh tu choi, ch
 
 ## 10. Secret, CORS va cac rui ro van hanh
 
-`JwtService` doc `JWT_SECRET` (uu tien) hoac fallback `app.jwt.secret`; token expiration doc tu `JWT_EXPIRATION_MS` (fallback 3.600.000 ms). Secret HMAC phai du dai; voi khoa 256-bit co the tao cho local bang:
+`JwtService` đọc `app.jwt.secret`, được cấu hình từ `BLUEMOON_JWT_SECRET` trong `.env` hoặc environment của môi trường chạy. Thời hạn token đọc từ `BLUEMOON_JWT_EXPIRATION_MS` (mặc định 3.600.000 ms). Secret HMAC phải đủ dài; có thể tạo secret Base64 256-bit bằng:
 
 ```bash
 openssl rand -base64 32
 ```
 
-Dat secret bang environment variable khi chay backend, khong commit secret that, khong dung chung secret giua local/test/production, va rotate secret khi nghi bi lo. Doi secret lam cac token da phat hanh khong con verify duoc. File `application.properties` hien co secret local; chi dung cho local va nen duoc thay bang secret manager/environment cho moi truong that.
+Đặt secret trong `.env` local đã được Git ignore hoặc qua secret manager/environment của môi trường chạy; không commit secret thật, không dùng chung secret giữa local/test/production, và rotate secret khi nghi bị lộ. Đổi secret làm các token đã phát hành không còn verify được.
 
 Rui ro/cau hinh can nho:
 

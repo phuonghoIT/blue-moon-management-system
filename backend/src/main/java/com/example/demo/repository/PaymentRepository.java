@@ -42,7 +42,8 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     @Query(
-            value = "select 1 from pg_advisory_xact_lock(hashtext('payments'), :apartmentId)",
+            value = "select 1 from pg_advisory_xact_lock("
+                    + "hashtextextended('payments:' || cast(:apartmentId as text), 0::bigint))",
             nativeQuery = true
     )
     Integer lockForApartment(@Param("apartmentId") Long apartmentId);
