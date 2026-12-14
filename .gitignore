@@ -35,7 +35,7 @@ build/
 ### VS Code ###
 .vscode/
 
-### doc ###
+### Local-only project documents ###
 docs/PBI_01_API.md
 docs/AUTHORIZATION_MATRIX.md
 docs/Checklist_cap_nhat_Bao_cao_KTPM.md
