@@ -14,7 +14,8 @@ Hệ thống quản lý chung cư Blue Moon, gồm REST API quản lý căn hộ
 - Cấu hình biểu phí và lập hóa đơn định kỳ.
 - Quản lý chiến dịch, khoản đóng góp và ghi nhận thanh toán.
 - Tra cứu công nợ, hóa đơn, lịch sử thanh toán và biên lai PDF.
-- Ghi nhận khoản chi, xem báo cáo thu-chi, xuất danh sách cư dân PDF/XLSX.
+- Ghi nhận khoản chi, xem và xuất báo cáo thu-chi dạng PDF.
+- Xuất danh sách nhân khẩu PDF/XLSX từ tab **Nhân khẩu** (manager).
 - Đăng nhập JWT; manager tạo tài khoản, người dùng đổi mật khẩu.
 
 `MANAGER` thực hiện các nghiệp vụ quản trị và thu chi. `RESIDENT` xem dữ liệu gắn với nơi cư trú hiện hành của mình, cùng các màn hình tự phục vụ được cấp quyền.
@@ -62,6 +63,14 @@ Backend chạy tại `http://localhost:8081`. Để chạy test:
 ```bash
 ./mvnw -f backend/pom.xml test
 ```
+
+API xuất PDF báo cáo tài chính:
+
+```text
+GET /api/reports/financial/export.pdf?fromDate=YYYY-MM-DD&toDate=YYYY-MM-DD
+```
+
+Endpoint yêu cầu quyền `MANAGER`; giao diện có nút **Xuất báo cáo PDF** trong trang Báo cáo tài chính.
 
 ### 3. Khởi động frontend
 

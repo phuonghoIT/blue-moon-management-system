@@ -2,6 +2,7 @@ package com.example.demo.controller;
 
 import com.example.demo.dto.FinancialReportResponseDTO;
 import com.example.demo.service.FinancialReportService;
+import com.example.demo.service.FinancialReportPdfService;
 import com.example.demo.service.ResidentExportPdfService;
 import com.example.demo.service.ResidentExportXlsxService;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +27,7 @@ import java.time.LocalDate;
 public class ReportController {
 
     private final FinancialReportService financialReportService;
+    private final FinancialReportPdfService financialReportPdfService;
     private final ResidentExportPdfService residentExportPdfService;
     private final ResidentExportXlsxService residentExportXlsxService;
 
@@ -34,6 +36,19 @@ public class ReportController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) {
         return ResponseEntity.ok(financialReportService.getReport(fromDate, toDate));
+    }
+
+    @GetMapping(value = "/financial/export.pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> exportFinancialReportPdf(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) {
+        byte[] pdf = financialReportPdfService.exportReport(fromDate, toDate);
+        String filename = "bao-cao-tai-chinh-" + fromDate + "-den-" + toDate + ".pdf";
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(filename, StandardCharsets.UTF_8).build().toString())
+                .body(pdf);
     }
 
     @GetMapping(value = "/residents/export.pdf", produces = MediaType.APPLICATION_PDF_VALUE)

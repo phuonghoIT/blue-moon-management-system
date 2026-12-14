@@ -8,7 +8,9 @@ import {
   getResidents,
   updateResident,
 } from '../api/residentApi.js'
+import { downloadResidentReport, downloadResidentSpreadsheet } from '../api/reportApi.js'
 import '../styles/residents.css'
+import '../styles/report-exports.css'
 
 const emptyForm = {
   apartmentId: '',
@@ -41,6 +43,7 @@ export default function ResidentPage({ onLogout, onNavigate }) {
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState(emptyForm)
+  const [exportingFormat, setExportingFormat] = useState('')
 
   const loadResidents = async (filter) => {
     setLoading(true)
@@ -57,11 +60,32 @@ export default function ResidentPage({ onLogout, onNavigate }) {
   }
 
   useEffect(() => {
-    loadResidents()
-    if (role !== 'RESIDENT') {
-      getApartments().then(setApartments).catch(() => setApartments([]))
+    let cancelled = false
+    const loadInitialData = async () => {
+      try {
+        const [residentData, apartmentData] = await Promise.all([
+          role === 'RESIDENT' ? getMyResidencies() : getResidents(),
+          role === 'RESIDENT' ? Promise.resolve([]) : getApartments(),
+        ])
+        if (!cancelled) {
+          setResidents(residentData)
+          setApartments(apartmentData)
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setMessage({
+            type: 'error',
+            text: error.response?.data?.message || 'Không thể tải danh sách cư dân.',
+          })
+          setApartments([])
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
     }
-  }, [])
+    void loadInitialData()
+    return () => { cancelled = true }
+  }, [role])
 
   const filteredResidents = useMemo(() => {
     const keyword = search.trim().toLowerCase()
@@ -142,9 +166,27 @@ export default function ResidentPage({ onLogout, onNavigate }) {
     loadResidents(value)
   }
 
-  const handleLogout = () => {
-    logout()
-    onLogout?.()
+  const exportResidents = async (format) => {
+    setExportingFormat(format)
+    setMessage(null)
+    try {
+      const blob = format === 'pdf'
+        ? await downloadResidentReport()
+        : await downloadResidentSpreadsheet()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = format === 'pdf' ? 'danh-sach-nhan-khau.pdf' : 'danh-sach-nhan-khau.xlsx'
+      link.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    } catch (error) {
+      setMessage({
+        type: 'error',
+        text: error.response?.data?.message || 'Không thể xuất danh sách nhân khẩu.',
+      })
+    } finally {
+      setExportingFormat('')
+    }
   }
 
   return (
@@ -174,6 +216,26 @@ export default function ResidentPage({ onLogout, onNavigate }) {
                 <option key={apartment.id} value={apartment.id}>{apartment.roomNumber}</option>
               ))}
             </select>
+          )}
+          {canManage && (
+            <>
+              <button
+                type="button"
+                className="resident-export"
+                onClick={() => exportResidents('pdf')}
+                disabled={Boolean(exportingFormat)}
+              >
+                {exportingFormat === 'pdf' ? 'Đang xuất...' : '↓ Xuất PDF'}
+              </button>
+              <button
+                type="button"
+                className="resident-export"
+                onClick={() => exportResidents('xlsx')}
+                disabled={Boolean(exportingFormat)}
+              >
+                {exportingFormat === 'xlsx' ? 'Đang xuất...' : '↓ Xuất Excel'}
+              </button>
+            </>
           )}
           {canManage && <button type="button" className="resident-add" onClick={openCreate}>+ Thêm cư dân</button>}
         </div>
