@@ -1,0 +1,51 @@
+.campaign-tabs{display:flex;gap:8px;margin:0 0 16px}
+.campaign-tabs button{height:40px;padding:0 15px;border:1px solid #dbe4df;border-radius:8px;background:#fff;color:#65766f;font-weight:800}
+.campaign-tabs button.active{border-color:#17372f;background:#17372f;color:#fff}
+.contribution-toolbar{grid-template-columns:1fr 1fr auto}
+.contribution-toolbar select,.campaign-form-grid select{height:44px;width:100%;border:1px solid #dbe4df;border-radius:8px;background:#fff;color:#1c2a25;padding:0 12px}
+.contribution-toolbar .campaign-add{grid-column:auto;padding:0 14px}
+.campaign-contribution-note{grid-column:1/-1;margin:0;padding:12px;border-radius:8px;background:#edf4ef;color:#557763}
+.campaign-table td select{height:36px;border:1px solid #dbe4df;border-radius:7px;background:#fff;padding:0 8px;color:#405148}
+.campaign-status.partial,.campaign-status.pending{background:#fff3df;color:#9a6b24}
+.campaign-status.paid{background:#edf4ef;color:#557763}
+.campaign-status.cancelled{background:#fdeeee;color:#a45c58}
+.invoice-generation-form select{height:44px;border:1px solid #dbe4df;border-radius:8px;background:#fff;padding:0 12px}
+.ownership-eyebrow{margin:0 0 4px;color:#718079;font-size:11px;font-weight:800;letter-spacing:.13em}
+.ownership-modal{width:min(920px,100%);max-height:min(90vh,900px);overflow:auto}
+.ownership-modal .apartment-modal-header h2{margin:0}
+.ownership-table-wrap{max-height:250px;overflow:auto}
+.ownership-table-wrap small{color:#718079}
+.ownership-close-date,.ownership-form label{display:grid;gap:7px;color:#405148;font-size:13px;font-weight:800}
+.ownership-close-date{max-width:260px;margin-top:14px}
+.ownership-close-date input,.ownership-form select,.ownership-form input{height:42px;width:100%;border:1px solid #dbe4df;border-radius:8px;background:#fff;padding:0 11px;color:#1c2a25}
+.ownership-form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px;padding-top:18px;border-top:1px solid #edf1ef}
+.ownership-form h3,.ownership-help,.ownership-form .apartment-modal-actions{grid-column:1/-1}
+.ownership-form h3{margin:0;color:#17372f}
+.ownership-help{margin:0;color:#718079;font-size:12px}
+.apartment-owner{border:0;background:transparent;color:#17372f;font-weight:800;margin-right:8px}
+.collection-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,.8fr);align-items:start;gap:16px}
+.collection-card{min-width:0;border:1px solid #e1e8e4;border-radius:12px;background:#fff;padding:20px}
+.collection-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.collection-heading p{margin:0 0 5px;color:#718079;font-size:11px;font-weight:800;letter-spacing:.13em}
+.collection-heading h2,.collection-payment-card h2{margin:0 0 14px;color:#17372f;font-size:20px}
+.collection-apartment,.collection-payment-card>label{display:grid;gap:7px;margin-bottom:14px;color:#405148;font-size:13px;font-weight:800}
+.collection-apartment select,.collection-payment-card input,.collection-payment-card select,.collection-payment-card textarea{min-height:42px;width:100%;border:1px solid #dbe4df;border-radius:8px;background:#fff;padding:9px 11px;color:#1c2a25}
+.collection-payment-card textarea{resize:vertical}
+.collection-household{margin:0 0 12px;color:#718079;font-size:13px}
+.collection-items{display:grid;gap:9px}
+.collection-item{display:grid;grid-template-columns:minmax(0,1fr) 170px;align-items:center;gap:12px;border:1px solid #e1e8e4;border-radius:9px;padding:12px}
+.collection-item.selected{border-color:#8ba89a;background:#f8fbf9}
+.collection-item-choice{display:flex;align-items:flex-start;gap:10px;min-width:0}
+.collection-item-choice input{width:17px;height:17px;margin-top:2px;accent-color:#17372f}
+.collection-item-choice span{display:grid;gap:4px}
+.collection-item-choice strong{color:#263a31;font-size:14px}
+.collection-item-choice small{color:#718079;font-size:12px}
+.collection-amount{display:grid;gap:5px;color:#718079;font-size:11px}
+.collection-amount input{height:38px;min-width:0;border:1px solid #dbe4df;border-radius:7px;padding:0 9px}
+.collection-amount input:disabled{background:#f4f7f5;color:#98a39e}
+.collection-total{display:flex;justify-content:space-between;align-items:center;margin:20px 0;padding:14px 0;border-top:1px solid #edf1ef;color:#52645b}
+.collection-total strong{color:#17372f;font-size:20px}
+.collection-payment-card>button[type=submit]{width:100%;min-height:44px;border:0;border-radius:8px;background:#17372f;color:#fff;font-weight:800}
+.collection-payment-card>button:disabled{opacity:.55}
+@media(max-width:900px){.collection-layout{grid-template-columns:1fr}.contribution-toolbar{grid-template-columns:1fr 1fr}.contribution-toolbar .campaign-add{grid-column:1/-1}}
+@media(max-width:620px){.campaign-tabs{overflow-x:auto}.campaign-tabs button{white-space:nowrap}.contribution-toolbar,.ownership-form{grid-template-columns:1fr}.ownership-form h3,.ownership-help,.ownership-form .apartment-modal-actions{grid-column:auto}.collection-item{grid-template-columns:1fr}.collection-heading{align-items:flex-start;flex-direction:column}.collection-card{padding:15px}}

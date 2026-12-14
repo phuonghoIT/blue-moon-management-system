@@ -1,13 +1,14 @@
 # Backend - Blue Moon Management System
 
-## 0. Trang thai doi chieu source (cap nhat 2026-12-12)
+## 0. Trang thai doi chieu source (cap nhat 2026-12-14)
 
 Tai lieu duoc doi chieu truc tiep voi ma nguon hien tai trong `backend/src/main/java` va `backend/pom.xml`:
 
 | Nhom chuc nang | Trang thai |
 |---|---|
 | Căn hộ | Da co CRUD REST `/api/apartments` |
-| Cư dân/cư trú | Da co tạo, danh sách, xem, PATCH và xóa mềm `/api/residents` |
+| Cư dân/cư trú | Da co tạo, danh sách, xem, PATCH, xóa mềm `/api/residents`; create/update/delete ghi audit log |
+| Sở hữu căn hộ | Đã có API xem lịch sử, tạo ownership, chuyển chủ và đóng ownership `/api/ownerships` |
 | Cấu hình phí | Da co current, history, create/cap nhat `/api/fee-configs` |
 | Chiến dịch | Da co tạo, danh sách, xem và đổi trạng thái `/api/campaigns` |
 | Đóng góp | Da co tạo, danh sách, xem và đổi trạng thái `/api/contributions` |
@@ -15,7 +16,7 @@ Tai lieu duoc doi chieu truc tiep voi ma nguon hien tai trong `backend/src/main/
 | Hóa đơn định kỳ | Đã có tạo bảng kê theo tháng, truy vấn phân trang và tính trạng thái/công nợ |
 | Thanh toán/biên lai | Đã có ghi nhận tiền mặt/chuyển khoản, phân bổ vào hóa đơn/đóng góp, audit và xuất PDF |
 | Tra cứu lịch sử/công nợ | Đã có API riêng cho manager và cư dân; lọc kỳ, căn hộ, trạng thái và còn nợ |
-| Báo cáo/export | Đã có báo cáo thu-chi theo khoảng ngày và export nhân khẩu PDF |
+| Báo cáo/export | Đã có báo cáo thu-chi và export nhân khẩu PDF/XLSX |
 | Khoản chi | Đã có ghi nhận và truy vấn theo ngày; chỉ manager, có audit log |
 | Tạo tài khoản/đổi mật khẩu | Đã có manager-provisioned account và đổi mật khẩu cá nhân |
 | Phân quyền theo URL/vai trò | Đã bật xác thực mặc định và role checks cho API hiện có; resident data có endpoint riêng |
@@ -26,7 +27,23 @@ Backend la ung dung REST API quan ly cu dan va can ho, duoc viet bang Java va Sp
 
 Theo source hiện tại, backend đã có REST API cho căn hộ, cư dân/cư trú, cấu hình phí, chiến dịch/đóng góp, hóa đơn, thanh toán, khoản chi, báo cáo và export nhân khẩu. Hệ thống chỉ có hai role `MANAGER` và `RESIDENT`; các nghiệp vụ quản trị/kế toán/thu quỹ do `MANAGER` thực hiện, cư dân chỉ xem dữ liệu hộ mình.
 
-Thu muc frontend khong thuoc pham vi tai lieu nay.
+### Giao diện frontend hiện có
+
+Frontend là ứng dụng React 19/Vite trong `frontend/`, gọi API qua Axios và tự đính kèm Bearer token cho các request cần xác thực. Các màn hình hiện có:
+
+| Màn hình | Chức năng |
+|---|---|
+| Căn hộ | CRUD căn hộ; xem lịch sử sở hữu, thêm chủ sở hữu, chuyển chủ và đóng quyền sở hữu |
+| Nhân khẩu | Manager quản lý hồ sơ cư trú; cư dân xem các residency hiện hành của mình |
+| Biểu phí | Manager xem/sửa biểu phí, xem lịch sử và lập hóa đơn theo tháng/năm; cư dân chỉ xem biểu phí và lịch sử |
+| Quỹ đóng góp | Manager quản lý chiến dịch và khoản đóng góp; cư dân xem chiến dịch và khoản đóng góp thuộc hộ mình |
+| Lịch sử nộp phí | Tra cứu công nợ, hóa đơn, lịch sử thanh toán và mở PDF biên lai; manager có thêm luồng ghi nhận thanh toán |
+| Báo cáo tài chính | Xem báo cáo thu-chi, ghi nhận khoản chi và xuất danh sách nhân khẩu PDF/XLSX |
+| Tài khoản | Đăng nhập, manager tạo tài khoản và người dùng đổi mật khẩu |
+
+Luồng ghi nhận thanh toán cho manager cho phép chọn căn hộ, chọn các hóa đơn/khoản đóng góp còn nợ hoặc chiến dịch đang mở, nhập số tiền phân bổ, chọn tiền mặt/chuyển khoản và mở PDF biên lai sau khi thành công.
+
+Giao diện ownership gợi ý hồ sơ cư dân hiện hành và cho phép nhập `personId` thủ công. Backend yêu cầu `personId` phải tồn tại trong `people`; hiện chưa có màn hình frontend riêng để tìm kiếm/tạo hồ sơ người không cư trú.
 
 ## 2. Cong nghe
 
@@ -122,6 +139,8 @@ Enum:
 
 `ApartmentOwnership` map toi `apartment_ownerships`, luu `person`, `apartment`, `validFrom`, `validTo` va `createdAt`. Chu so huu hien tai duoc tinh tu dong so huu chua co `validTo`; khong suy ra chu so huu tu chu ho.
 
+Tạo, chuyển hoặc đóng ownership ghi `AuditLog` với `entityType=APARTMENT_OWNERSHIP`; chỉ manager được thao tác qua REST API.
+
 ### Tai khoan
 
 Entity `User` map toi `app_users`, gom `username` unique, `passwordHash`, lien ket mot-mot tuy chon toi `People`, `role`, `active`, `createdAt` va `updatedAt`. Source hien chi cho phep hai role `MANAGER` (quản trị) va `RESIDENT` (người dân). Chi hash BCrypt duoc luu, khong luu mat khau goc.
@@ -190,6 +209,7 @@ Base path: `/api/residents`
 - `PATCH` tu choi cu dan da chuyen di. Khi khong tim thay cu dan hoac cu dan da chuyen di, service hien nem `RuntimeException`.
 - `DELETE` danh dau `MOVED_OUT` va dien `validTo`; neu khong tim thay cu tru hien hanh, service nem `RuntimeException` (chua duoc chuan hoa thanh response 404).
 - Xoa mem cap nhat ban ghi thay vi xoa vat ly. Khi thanh cong, endpoint tra `204 No Content`.
+- Tạo, cập nhật và chuyển đi ghi `AuditLog` (`entityType=RESIDENCY`) với người thao tác cùng ảnh chụp giá trị cũ/mới; ghi audit và thay đổi cư trú nằm trong cùng transaction.
 
 Vi du:
 
@@ -226,6 +246,20 @@ curl -X PATCH "http://localhost:8080/api/residents/1" \
 ```
 
 Ten enum trong JSON phai khop voi ten enum trong Java, vi du `FEMALE`, `PERMANENT` hoac `RESIDENTIAL`.
+
+### So huu can ho
+
+Base path: `/api/ownerships` (chi `MANAGER`).
+
+| Method | Endpoint | Mo ta |
+|---|---|---|
+| `GET` | `/api/ownerships?apartmentId=&personId=` | Xem lịch sử, có thể lọc theo căn hộ/người |
+| `GET` | `/api/ownerships/{id}` | Xem một bản ghi |
+| `POST` | `/api/ownerships` | Tạo ownership nếu căn hộ chưa có chủ hiện tại |
+| `POST` | `/api/ownerships/transfer` | Đóng ownership hiện tại rồi tạo chủ mới |
+| `PATCH` | `/api/ownerships/{id}/close` | Đóng ownership đang hiệu lực |
+
+Tạo, chuyển và đóng ownership đều ghi `AuditLog` (`entityType=APARTMENT_OWNERSHIP`). `validFrom` bỏ trống mặc định là ngày hiện tại; khi chuyển chủ, ngày bắt đầu mới phải sau ngày bắt đầu của chủ hiện tại.
 
 ### Cau hinh phi (PBI-03)
 
@@ -286,8 +320,9 @@ Các endpoint campaign yêu cầu đăng nhập; tạo/cập nhật campaign ch�
 | `GET` | `/api/expenses?fromDate=&toDate=` | `MANAGER` | Danh sách khoản chi có phân trang |
 | `GET` | `/api/reports/financial?fromDate=&toDate=` | `MANAGER` | Tổng thu từ payment xác nhận, tổng chi, thuần và số lượng giao dịch/khoản chi |
 | `GET` | `/api/reports/residents/export.pdf` | `MANAGER` | PDF danh sách nhân khẩu hiện đang cư trú, gồm mã phòng, họ tên, ngày sinh, CCCD và tình trạng |
+| `GET` | `/api/reports/residents/export.xlsx` | `MANAGER` | XLSX danh sách nhân khẩu hiện đang cư trú, có lọc và cố định hàng tiêu đề |
 
-Khoảng ngày báo cáo tính inclusive theo `Asia/Ho_Chi_Minh`. Backend hiện xuất danh sách nhân khẩu dạng PDF; chưa có export XLSX.
+Khoảng ngày báo cáo tính inclusive theo `Asia/Ho_Chi_Minh`. PDF và XLSX xuất cùng tập cư dân hiện đang cư trú.
 
 ### Dang nhap va JWT (PBI-09/10)
 
@@ -410,7 +445,7 @@ Thong tin ket noi va secrets nen duoc quan ly qua environment variables hoac sec
 - **NFR-01 - Bảo mật:** Chỉ có role `MANAGER`/`RESIDENT`; controller invoice/payment/report/expense dùng role checks. Cư dân chỉ truy cập dữ liệu của mình qua endpoint `/me` và `/mine`.
 - **NFR-02 - Hieu nang:** Chua co kiem thu/xac nhan muc tieu tim kiem va nap bang ke duoi 3 giay voi 10.000 ban ghi.
 - **NFR-03 - Audit Trail:** Có audit cho cấu hình phí, batch tạo invoice, payment và khoản chi; thay đổi cư trú/tài khoản chưa có audit đầy đủ. Endpoint fee config hiện ghi actor mặc định `system`.
-- **NFR-04 - Khả năng sử dụng:** Giao diện tiếng Việt; luồng thu tiền đã có backend, nhưng tiêu chí tối đa 4 thao tác cần kiểm thử thủ công trên frontend.
+- **NFR-04 - Khả năng sử dụng:** Giao diện tiếng Việt; frontend hiện có luồng ghi nhận thanh toán, nhưng tiêu chí tối đa 4 thao tác và các luồng mới cần kiểm thử thủ công trên trình duyệt.
 - Da co `GlobalExceptionHandler` cho validation, JSON khong hop le, fee config va `ResourceNotFoundException`; 401/403 security responses là JSON nhưng chưa đồng nhất hoàn toàn với `ErrorResponse`. `PATCH`/`DELETE` cư dân vẫn ném `RuntimeException` khi không tìm thấy cư trú, nên chưa trả 404 nhất quán.
 - Chua co migration schema hoac cau hinh profiles rieng cho local/test/production; `ddl-auto=update` khong nen dung production.
 - Test hiện có gồm controller/service căn hộ, `UserService`, JWT/method security, kiểm tra tổng thu-chi và tạo PDF nhân khẩu; vẫn cần kiểm thử hiệu năng truy vấn 10.000 bản ghi với PostgreSQL đại diện production.
@@ -436,3 +471,9 @@ Thong tin ket noi va secrets nen duoc quan ly qua environment variables hoac sec
 - `backend/src/main/java/com/example/demo/config/CorsConfig.java`: cau hinh CORS.
 - `backend/src/test/java/com/example/demo/DemoApplicationTests.java`: test context Spring.
 - `backend/src/test/java/com/example/demo/service/ApartmentServiceTest.java`, `controller/ApartmentControllerTest.java`: test module can ho.
+- `frontend/src/pages/ApartmentPage.jsx`: CRUD căn hộ và giao diện lịch sử/chuyển quyền sở hữu.
+- `frontend/src/pages/FeeConfigPage.jsx`: cấu hình biểu phí và lập hóa đơn định kỳ.
+- `frontend/src/pages/CampaignPage.jsx`: quản lý chiến dịch và khoản đóng góp.
+- `frontend/src/pages/HistoryPage.jsx`: tra cứu hóa đơn/thanh toán và giao diện manager thu tiền.
+- `frontend/src/api/ownershipApi.js`, `contributionApi.js`, `historyApi.js`: các API client ownership, contributions, hóa đơn và thanh toán.
+- `frontend/src/App.jsx`, `frontend/src/components/AppSidebar.jsx`: điều hướng trang theo vai trò, bao gồm cư dân xem biểu phí.

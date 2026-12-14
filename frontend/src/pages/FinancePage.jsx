@@ -3,6 +3,7 @@ import AppSidebar from '../components/AppSidebar.jsx'
 import {
   createExpense,
   downloadResidentReport,
+  downloadResidentSpreadsheet,
   getExpenses,
   getFinancialReport,
 } from '../api/reportApi.js'
@@ -118,6 +119,20 @@ export default function FinancePage({ onLogout, onNavigate }) {
     }
   }
 
+  const exportResidentsXlsx = async () => {
+    try {
+      const blob = await downloadResidentSpreadsheet()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = 'danh-sach-nhan-khau.xlsx'
+      link.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    } catch (error) {
+      setMessage({ type: 'error', text: error.response?.data?.message || 'Không thể xuất danh sách Excel.' })
+    }
+  }
+
   const handleLogout = () => {
     logout()
     onLogout?.()
@@ -138,6 +153,7 @@ export default function FinancePage({ onLogout, onNavigate }) {
           <label>Đến ngày<input type="date" value={period.toDate} onChange={(event) => setPeriod({ ...period, toDate: event.target.value })} /></label>
           <button type="button" onClick={loadData} disabled={loading}>Xem báo cáo</button>
           <button type="button" className="finance-export" onClick={exportResidents}>↓ Xuất nhân khẩu PDF</button>
+          <button type="button" className="finance-export" onClick={exportResidentsXlsx}>↓ Xuất nhân khẩu Excel</button>
         </div>
 
         {message && <div className={`finance-message ${message.type}`}>{message.text}</div>}

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import AuthPage from './pages/AuthPage.jsx'
 import ResidentPage from './pages/ResidentPage.jsx'
 import ApartmentPage from './pages/ApartmentPage.jsx'
@@ -21,9 +21,15 @@ function App() {
   const [authenticated, setAuthenticated] = useState(() => Boolean(getStoredToken()))
   const [page, setPage] = useState(() => getStoredRole() === 'RESIDENT' ? 'residents' : 'apartments')
 
+  useEffect(() => {
+    const handleUnauthorized = () => setAuthenticated(false)
+    window.addEventListener('auth:unauthorized', handleUnauthorized)
+    return () => window.removeEventListener('auth:unauthorized', handleUnauthorized)
+  }, [])
+
   const navigateByRole = (nextPage) => {
     const role = getStoredRole()
-    if (role === 'RESIDENT' && ['apartments', 'fees', 'finance'].includes(nextPage)) {
+    if (role === 'RESIDENT' && ['apartments', 'finance'].includes(nextPage)) {
       setPage('residents')
       return
     }
@@ -36,7 +42,7 @@ function App() {
   }
 
   if (authenticated) {
-    if (getStoredRole() === 'RESIDENT' && !['account', 'history', 'campaigns'].includes(page)) {
+    if (getStoredRole() === 'RESIDENT' && !['account', 'history', 'campaigns', 'fees'].includes(page)) {
       return <ResidentPage
         onNavigate={navigateByRole}
         onLogout={() => setAuthenticated(false)}
@@ -61,7 +67,7 @@ function App() {
         onLogout={() => setAuthenticated(false)}
       />
     }
-    if (page === 'fees' && getStoredRole() === 'MANAGER') {
+    if (page === 'fees' && ['MANAGER', 'RESIDENT'].includes(getStoredRole())) {
       return <FeeConfigPage
         onNavigate={navigateByRole}
         onLogout={() => setAuthenticated(false)}

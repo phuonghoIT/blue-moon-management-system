@@ -5,7 +5,9 @@ import {
   getFeeConfigHistory,
   saveFeeConfig,
 } from '../api/feeConfigApi.js'
+import { generateInvoices } from '../api/historyApi.js'
 import '../styles/fees.css'
+import '../styles/workflows.css'
 
 function getStorage() {
   return localStorage.getItem('accessToken') ? localStorage : sessionStorage
@@ -27,6 +29,11 @@ export default function FeeConfigPage({ onLogout, onNavigate }) {
   const [form, setForm] = useState({ serviceFee: '', managementFee: '' })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [generating, setGenerating] = useState(false)
+  const [billingPeriod, setBillingPeriod] = useState(() => {
+    const now = new Date()
+    return { billingYear: now.getFullYear(), billingMonth: now.getMonth() + 1 }
+  })
   const [message, setMessage] = useState(null)
 
   const loadData = async (page = 0) => {
@@ -94,6 +101,29 @@ export default function FeeConfigPage({ onLogout, onNavigate }) {
       })
     } finally {
       setSaving(false)
+    }
+  }
+
+  const submitInvoiceGeneration = async (event) => {
+    event.preventDefault()
+    setMessage(null)
+    setGenerating(true)
+    try {
+      const result = await generateInvoices({
+        billingYear: Number(billingPeriod.billingYear),
+        billingMonth: Number(billingPeriod.billingMonth),
+      })
+      setMessage({
+        type: 'success',
+        text: `Đã lập ${result.totalInvoicesCreated} hóa đơn kỳ ${String(result.billingMonth).padStart(2, '0')}/${result.billingYear}, tổng ${new Intl.NumberFormat('vi-VN').format(result.totalAmount)} VNĐ.`,
+      })
+    } catch (error) {
+      setMessage({
+        type: 'error',
+        text: error.response?.data?.message || 'Không thể lập hóa đơn cho kỳ này.',
+      })
+    } finally {
+      setGenerating(false)
     }
   }
 
@@ -168,6 +198,47 @@ export default function FeeConfigPage({ onLogout, onNavigate }) {
               <p className="fee-readonly">Chỉ tài khoản quản trị mới được chỉnh sửa đơn giá.</p>
             )}
           </section>
+
+          {canConfigure && (
+            <section className="fee-card">
+              <h2>Lập hóa đơn định kỳ</h2>
+              <p className="fee-muted">Tạo bảng kê phí cho toàn bộ căn hộ theo đơn giá có hiệu lực trong kỳ.</p>
+              <form className="fee-form invoice-generation-form" onSubmit={submitInvoiceGeneration}>
+                <label>
+                  Năm thu phí
+                  <input
+                    type="number"
+                    min="2000"
+                    max="2100"
+                    required
+                    value={billingPeriod.billingYear}
+                    onChange={(event) => setBillingPeriod({
+                      ...billingPeriod,
+                      billingYear: event.target.value,
+                    })}
+                  />
+                </label>
+                <label>
+                  Tháng thu phí
+                  <select
+                    required
+                    value={billingPeriod.billingMonth}
+                    onChange={(event) => setBillingPeriod({
+                      ...billingPeriod,
+                      billingMonth: event.target.value,
+                    })}
+                  >
+                    {Array.from({ length: 12 }, (_, index) => index + 1).map((month) => (
+                      <option key={month} value={month}>Tháng {month}</option>
+                    ))}
+                  </select>
+                </label>
+                <button type="submit" disabled={generating || loading}>
+                  {generating ? 'Đang lập hóa đơn...' : 'Lập hóa đơn kỳ này'}
+                </button>
+              </form>
+            </section>
+          )}
 
           <section className="fee-card fee-history-card">
             <h2>Lịch sử thay đổi</h2>
